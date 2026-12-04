@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { recoverWithBackupCode } from "@/lib/backup-codes.functions";
 
-export function BackupCodeRecovery({ next }: { next?: string } = {}) {
+export function BackupCodeRecovery({ next }: { next?: string | undefined } = {}) {
   const recover = useServerFn(recoverWithBackupCode);
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");

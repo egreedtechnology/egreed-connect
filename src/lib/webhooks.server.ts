@@ -52,7 +52,7 @@ export async function deliverWebhook(ep: Endpoint, type: string, data: Record<st
   const success = status !== null && status >= 200 && status < 300;
   const db = await admin();
   await db.from("webhook_deliveries").insert({
-    endpoint_id: ep.id, owner_id: ep.owner_id, event_type: type, payload,
+    endpoint_id: ep.id, owner_id: ep.owner_id, event_type: type, payload: JSON.parse(body),
     status_code: status, success, duration_ms: Date.now() - started,
     error: error ?? (success ? null : `HTTP ${status}`),
   });

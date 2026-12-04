@@ -749,6 +749,97 @@ export type Database = {
         }
         Relationships: []
       }
+      webhook_deliveries: {
+        Row: {
+          created_at: string
+          duration_ms: number | null
+          endpoint_id: string
+          error: string | null
+          event_type: string
+          id: string
+          owner_id: string
+          payload: NonNullable<Json>
+          status_code: number | null
+          success: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          duration_ms?: number | null
+          endpoint_id: string
+          error?: string | null
+          event_type: string
+          id?: string
+          owner_id: string
+          payload?: NonNullable<Json>
+          status_code?: number | null
+          success?: boolean
+        }
+        Update: {
+          created_at?: string
+          duration_ms?: number | null
+          endpoint_id?: string
+          error?: string | null
+          event_type?: string
+          id?: string
+          owner_id?: string
+          payload?: NonNullable<Json>
+          status_code?: number | null
+          success?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "webhook_deliveries_endpoint_id_fkey"
+            columns: ["endpoint_id"]
+            isOneToOne: false
+            referencedRelation: "webhook_endpoints"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      webhook_endpoints: {
+        Row: {
+          client_id: string | null
+          created_at: string
+          description: string | null
+          events: string[]
+          id: string
+          is_active: boolean
+          owner_id: string
+          secret: string
+          secret_last_four: string
+          updated_at: string
+          url: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_id?: string | null
+          created_at?: string
+          description?: string | null
+          events?: string[]
+          id?: string
+          is_active?: boolean
+          owner_id: string
+          secret: string
+          secret_last_four: string
+          updated_at?: string
+          url: string
+        }
+        Update: {
+          client_id?: string | null
+          created_at?: string
+          description?: string | null
+          events?: string[]
+          id?: string
+          is_active?: boolean
+          owner_id?: string
+          secret?: string
+          secret_last_four?: string
+          updated_at?: string
+          url?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

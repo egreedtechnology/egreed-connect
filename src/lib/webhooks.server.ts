@@ -23,9 +23,18 @@ export function newWebhookSecret(): string {
   return "whsec_" + [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
 }
 
-export async function deliverWebhook(ep: Endpoint, type: string, data: Record<string, unknown>) {
-  const id = crypto.randomUUID();
-  const payload = { id, type, created_at: new Date().toISOString(), data };
+/** Automatic retries: attempt 2..MAX after 1, 2, 4, 8, 16 minutes. */
+export const WEBHOOK_MAX_ATTEMPTS = 6;
+export function retryDelayMs(attempt: number): number {
+  return 60_000 * 2 ** (attempt - 1);
+}
+
+type DeliverOpts = { payload?: { id: string; type: string; created_at: string; data: unknown }; attempt?: number; retryOf?: string | null };
+
+export async function deliverWebhook(ep: Endpoint, type: string, data: Record<string, unknown>, opts: DeliverOpts = {}) {
+  const attempt = opts.attempt ?? 1;
+  const payload = opts.payload ?? { id: crypto.randomUUID(), type, created_at: new Date().toISOString(), data };
+  const id = payload.id;
   const body = JSON.stringify(payload);
   const started = Date.now();
   let status: number | null = null;
@@ -40,6 +49,7 @@ export async function deliverWebhook(ep: Endpoint, type: string, data: Record<st
         "user-agent": "EGREED-ID-Webhooks/1.0",
         "x-egreed-event": type,
         "x-egreed-delivery": id,
+        "x-egreed-attempt": String(attempt),
         "x-egreed-signature": await signWebhook(ep.secret, body),
       },
       body,
@@ -50,13 +60,38 @@ export async function deliverWebhook(ep: Endpoint, type: string, data: Record<st
     error = e instanceof Error ? e.message.slice(0, 300) : "Request failed";
   }
   const success = status !== null && status >= 200 && status < 300;
+  const nextRetryAt = !success && type !== "ping" && attempt < WEBHOOK_MAX_ATTEMPTS
+    ? new Date(Date.now() + retryDelayMs(attempt)).toISOString() : null;
   const db = await admin();
   await db.from("webhook_deliveries").insert({
     endpoint_id: ep.id, owner_id: ep.owner_id, event_type: type, payload: JSON.parse(body),
     status_code: status, success, duration_ms: Date.now() - started,
     error: error ?? (success ? null : `HTTP ${status}`),
+    attempt, next_retry_at: nextRetryAt, retry_of: opts.retryOf ?? null,
   });
-  return { success, status, error };
+  return { success, status, error, nextRetryAt };
+}
+
+/** Re-sends a failed delivery's original payload (same event id) and closes the old row. */
+export async function redeliver(deliveryId: string, ownerId?: string) {
+  const db = await admin();
+  let q = db.from("webhook_deliveries").update({ next_retry_at: null, retried: true })
+    .eq("id", deliveryId).eq("success", false).eq("retried", false);
+  if (ownerId) q = q.eq("owner_id", ownerId);
+  const { data: claimed } = await q.select("id, endpoint_id, event_type, payload, attempt").maybeSingle();
+  if (!claimed) return null;
+  const { data: ep } = await db.from("webhook_endpoints").select("id, owner_id, url, secret, is_active").eq("id", claimed.endpoint_id).maybeSingle();
+  if (!ep || !ep.is_active) return { success: false, status: null, error: "Endpoint is paused or deleted", nextRetryAt: null };
+  const payload = claimed.payload as DeliverOpts["payload"];
+  return deliverWebhook(ep, claimed.event_type, {}, { payload, attempt: claimed.attempt + 1, retryOf: claimed.id });
+}
+
+export async function processDueRetries(limit = 25) {
+  const db = await admin();
+  const { data: due } = await db.from("webhook_deliveries").select("id")
+    .lte("next_retry_at", new Date().toISOString()).eq("retried", false).limit(limit);
+  const results = await Promise.allSettled((due ?? []).map((d) => redeliver(d.id)));
+  return { processed: results.length };
 }
 
 /**

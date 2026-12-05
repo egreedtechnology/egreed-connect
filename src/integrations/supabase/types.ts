@@ -751,39 +751,51 @@ export type Database = {
       }
       webhook_deliveries: {
         Row: {
+          attempt: number
           created_at: string
           duration_ms: number | null
           endpoint_id: string
           error: string | null
           event_type: string
           id: string
+          next_retry_at: string | null
           owner_id: string
           payload: NonNullable<Json>
+          retried: boolean
+          retry_of: string | null
           status_code: number | null
           success: boolean
         }
         ComputedFields: never
         Insert: {
+          attempt?: number
           created_at?: string
           duration_ms?: number | null
           endpoint_id: string
           error?: string | null
           event_type: string
           id?: string
+          next_retry_at?: string | null
           owner_id: string
           payload?: NonNullable<Json>
+          retried?: boolean
+          retry_of?: string | null
           status_code?: number | null
           success?: boolean
         }
         Update: {
+          attempt?: number
           created_at?: string
           duration_ms?: number | null
           endpoint_id?: string
           error?: string | null
           event_type?: string
           id?: string
+          next_retry_at?: string | null
           owner_id?: string
           payload?: NonNullable<Json>
+          retried?: boolean
+          retry_of?: string | null
           status_code?: number | null
           success?: boolean
         }

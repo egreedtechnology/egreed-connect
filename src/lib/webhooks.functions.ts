@@ -22,7 +22,7 @@ export const listWebhooks = createServerFn({ method: "GET" })
         .select("id, client_id, url, description, events, secret_last_four, is_active, created_at")
         .order("created_at", { ascending: false }),
       context.supabase.from("webhook_deliveries")
-        .select("id, endpoint_id, event_type, status_code, success, duration_ms, error, created_at, payload")
+        .select("id, endpoint_id, event_type, status_code, success, duration_ms, error, created_at, payload, attempt, next_retry_at, retried")
         .order("created_at", { ascending: false }).limit(50),
     ]);
     return {
@@ -108,4 +108,14 @@ export const sendTestWebhook = createServerFn({ method: "POST" })
     const { ep } = await ownEndpoint(context.userId, data.id);
     const { deliverWebhook } = await import("@/lib/webhooks.server");
     return deliverWebhook(ep, "ping", { message: "Test event from EGREED ID" });
+  });
+
+export const retryWebhookDelivery = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => idOnly.parse(i))
+  .handler(async ({ data, context }) => {
+    const { redeliver } = await import("@/lib/webhooks.server");
+    const r = await redeliver(data.id, context.userId);
+    if (!r) throw new Error("This delivery was already delivered or retried.");
+    return r;
   });

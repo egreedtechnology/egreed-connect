@@ -43,6 +43,13 @@
       "when": 1796374748080,
       "tag": "0005_webhooks",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796467717392,
+      "tag": "0006_webhook_retries",
+      "breakpoints": true
     }
   ]
 }

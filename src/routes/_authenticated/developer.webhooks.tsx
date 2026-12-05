@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { Copy, RefreshCw, Send, Trash2, Webhook } from "lucide-react";
+import { Copy, RefreshCw, RotateCcw, Send, Trash2, Webhook } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { WEBHOOK_EVENTS, type WebhookEvent } from "@/lib/webhook-events";
 import {
-  createWebhook, deleteWebhook, listWebhooks, rotateWebhookSecret, sendTestWebhook, updateWebhook,
+  createWebhook, deleteWebhook, listWebhooks, retryWebhookDelivery, rotateWebhookSecret, sendTestWebhook, updateWebhook,
 } from "@/lib/webhooks.functions";
 
 export const Route = createFileRoute("/_authenticated/developer/webhooks")({
@@ -34,6 +34,7 @@ function WebhooksPage() {
   const remove = useServerFn(deleteWebhook);
   const rotate = useServerFn(rotateWebhookSecret);
   const test = useServerFn(sendTestWebhook);
+  const retryFn = useServerFn(retryWebhookDelivery);
   const { data, isPending } = useQuery({ queryKey: key, queryFn: () => list() });
   const [url, setUrl] = useState("");
   const [description, setDescription] = useState("");
@@ -60,6 +61,16 @@ function WebhooksPage() {
     onSuccess: (r) => {
       if (r.success) toast.success(`Delivered (HTTP ${r.status})`);
       else toast.error(`Delivery failed: ${r.error ?? `HTTP ${r.status}`}`);
+      refresh();
+    },
+    onError: fail,
+  });
+
+  const retry = useMutation({
+    mutationFn: (id: string) => retryFn({ data: { id } }),
+    onSuccess: (r) => {
+      if (r.success) toast.success(`Delivered (HTTP ${r.status})`);
+      else toast.error(`Retry failed: ${r.error ?? `HTTP ${r.status}`}`);
       refresh();
     },
     onError: fail,
@@ -141,7 +152,17 @@ function WebhooksPage() {
             <summary className="flex cursor-pointer flex-wrap items-center gap-2">
               <Badge variant={d.success ? "default" : "destructive"}>{d.success ? "Delivered" : "Failed"}</Badge>
               <code className="font-mono text-xs">{d.event_type}</code>
-              <span className="text-xs text-muted-foreground">{d.status_code ?? "—"} · {d.duration_ms ?? 0} ms · {new Date(d.created_at).toLocaleString()}</span>
+              <span className="text-xs text-muted-foreground">Attempt {d.attempt} · {d.status_code ?? "—"} · {d.duration_ms ?? 0} ms · {new Date(d.created_at).toLocaleString()}</span>
+              {!d.success && d.next_retry_at && !d.retried && (
+                <span className="text-xs text-muted-foreground">· Auto-retry {new Date(d.next_retry_at).toLocaleTimeString()}</span>
+              )}
+              {!d.success && d.retried && <span className="text-xs text-muted-foreground">· Retried</span>}
+              {!d.success && !d.retried && d.event_type !== "ping" && (
+                <Button size="sm" variant="outline" className="ml-auto h-7" disabled={retry.isPending}
+                  onClick={(e) => { e.preventDefault(); retry.mutate(d.id); }}>
+                  <RotateCcw className="mr-1 h-3.5 w-3.5" />Retry now
+                </Button>
+              )}
             </summary>
             {d.error && <p className="mt-2 text-xs text-destructive">{d.error}</p>}
             <pre className="mt-2 overflow-x-auto rounded bg-muted p-3 font-mono text-xs">{d.payload}</pre>

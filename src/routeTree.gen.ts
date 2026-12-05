@@ -38,6 +38,7 @@ import { Route as AuthenticatedDeveloperTestingRouteImport } from './routes/_aut
 import { Route as AuthenticatedDeveloperWebhooksRouteImport } from './routes/_authenticated/developer.webhooks'
 import { Route as AuthenticatedOrganizationsIndexRouteImport } from './routes/_authenticated/organizations.index'
 import { Route as AuthenticatedOrganizationsSlugRouteImport } from './routes/_authenticated/organizations.$slug'
+import { Route as ApiPublicCronWebhookRetriesRouteImport } from './routes/api/public/cron/webhook-retries'
 import { Route as ApiPublicOauthIntrospectRouteImport } from './routes/api/public/oauth/introspect'
 import { Route as ApiPublicOauthJwksRouteImport } from './routes/api/public/oauth/jwks'
 import { Route as ApiPublicOauthOpenidConfigurationRouteImport } from './routes/api/public/oauth/openid-configuration'
@@ -215,6 +216,12 @@ const AuthenticatedOrganizationsSlugRoute =
     path: '/$slug',
     getParentRoute: () => AuthenticatedOrganizationsRoute,
   } as any)
+const ApiPublicCronWebhookRetriesRoute =
+  ApiPublicCronWebhookRetriesRouteImport.update({
+    id: '/api/public/cron/webhook-retries',
+    path: '/api/public/cron/webhook-retries',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicOauthIntrospectRoute =
   ApiPublicOauthIntrospectRouteImport.update({
     id: '/api/public/oauth/introspect',
@@ -313,6 +320,7 @@ export interface FileRoutesByFullPath {
   '/account/': typeof AuthenticatedAccountIndexRoute
   '/developer/': typeof AuthenticatedDeveloperIndexRoute
   '/organizations/': typeof AuthenticatedOrganizationsIndexRoute
+  '/api/public/cron/webhook-retries': typeof ApiPublicCronWebhookRetriesRoute
   '/api/public/oauth/introspect': typeof ApiPublicOauthIntrospectRoute
   '/api/public/oauth/jwks': typeof ApiPublicOauthJwksRoute
   '/api/public/oauth/openid-configuration': typeof ApiPublicOauthOpenidConfigurationRoute
@@ -353,6 +361,7 @@ export interface FileRoutesByTo {
   '/account': typeof AuthenticatedAccountIndexRoute
   '/developer': typeof AuthenticatedDeveloperIndexRoute
   '/organizations': typeof AuthenticatedOrganizationsIndexRoute
+  '/api/public/cron/webhook-retries': typeof ApiPublicCronWebhookRetriesRoute
   '/api/public/oauth/introspect': typeof ApiPublicOauthIntrospectRoute
   '/api/public/oauth/jwks': typeof ApiPublicOauthJwksRoute
   '/api/public/oauth/openid-configuration': typeof ApiPublicOauthOpenidConfigurationRoute
@@ -398,6 +407,7 @@ export interface FileRoutesById {
   '/_authenticated/account/': typeof AuthenticatedAccountIndexRoute
   '/_authenticated/developer/': typeof AuthenticatedDeveloperIndexRoute
   '/_authenticated/organizations/': typeof AuthenticatedOrganizationsIndexRoute
+  '/api/public/cron/webhook-retries': typeof ApiPublicCronWebhookRetriesRoute
   '/api/public/oauth/introspect': typeof ApiPublicOauthIntrospectRoute
   '/api/public/oauth/jwks': typeof ApiPublicOauthJwksRoute
   '/api/public/oauth/openid-configuration': typeof ApiPublicOauthOpenidConfigurationRoute
@@ -443,6 +453,7 @@ export interface FileRouteTypes {
     | '/account/'
     | '/developer/'
     | '/organizations/'
+    | '/api/public/cron/webhook-retries'
     | '/api/public/oauth/introspect'
     | '/api/public/oauth/jwks'
     | '/api/public/oauth/openid-configuration'
@@ -483,6 +494,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/developer'
     | '/organizations'
+    | '/api/public/cron/webhook-retries'
     | '/api/public/oauth/introspect'
     | '/api/public/oauth/jwks'
     | '/api/public/oauth/openid-configuration'
@@ -527,6 +539,7 @@ export interface FileRouteTypes {
     | '/_authenticated/account/'
     | '/_authenticated/developer/'
     | '/_authenticated/organizations/'
+    | '/api/public/cron/webhook-retries'
     | '/api/public/oauth/introspect'
     | '/api/public/oauth/jwks'
     | '/api/public/oauth/openid-configuration'
@@ -552,6 +565,7 @@ export interface RootRouteChildren {
   DotwellKnownOpenidConfigurationRoute: typeof DotwellKnownOpenidConfigurationRoute
   OauthAuthorizeRoute: typeof OauthAuthorizeRoute
   OauthLogoutRoute: typeof OauthLogoutRoute
+  ApiPublicCronWebhookRetriesRoute: typeof ApiPublicCronWebhookRetriesRoute
   ApiPublicOauthIntrospectRoute: typeof ApiPublicOauthIntrospectRoute
   ApiPublicOauthJwksRoute: typeof ApiPublicOauthJwksRoute
   ApiPublicOauthOpenidConfigurationRoute: typeof ApiPublicOauthOpenidConfigurationRoute
@@ -772,6 +786,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOrganizationsSlugRouteImport
       parentRoute: typeof AuthenticatedOrganizationsRoute
     }
+    '/api/public/cron/webhook-retries': {
+      id: '/api/public/cron/webhook-retries'
+      path: '/api/public/cron/webhook-retries'
+      fullPath: '/api/public/cron/webhook-retries'
+      preLoaderRoute: typeof ApiPublicCronWebhookRetriesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/oauth/introspect': {
       id: '/api/public/oauth/introspect'
       path: '/api/public/oauth/introspect'
@@ -959,6 +980,7 @@ const rootRouteChildren: RootRouteChildren = {
   DotwellKnownOpenidConfigurationRoute: DotwellKnownOpenidConfigurationRoute,
   OauthAuthorizeRoute: OauthAuthorizeRoute,
   OauthLogoutRoute: OauthLogoutRoute,
+  ApiPublicCronWebhookRetriesRoute: ApiPublicCronWebhookRetriesRoute,
   ApiPublicOauthIntrospectRoute: ApiPublicOauthIntrospectRoute,
   ApiPublicOauthJwksRoute: ApiPublicOauthJwksRoute,
   ApiPublicOauthOpenidConfigurationRoute:

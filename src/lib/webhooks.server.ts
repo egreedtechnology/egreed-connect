@@ -82,7 +82,7 @@ export async function redeliver(deliveryId: string, ownerId?: string) {
   if (!claimed) return null;
   const { data: ep } = await db.from("webhook_endpoints").select("id, owner_id, url, secret, is_active").eq("id", claimed.endpoint_id).maybeSingle();
   if (!ep || !ep.is_active) return { success: false, status: null, error: "Endpoint is paused or deleted", nextRetryAt: null };
-  const payload = claimed.payload as DeliverOpts["payload"];
+  const payload = claimed.payload as NonNullable<DeliverOpts["payload"]>;
   return deliverWebhook(ep, claimed.event_type, {}, { payload, attempt: claimed.attempt + 1, retryOf: claimed.id });
 }
 

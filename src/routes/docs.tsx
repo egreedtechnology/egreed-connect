@@ -141,6 +141,25 @@ function DocsPage() {
   -d "client_id=egr_client_..."`}
           </pre>
         </section>
+        <section className="mt-14">
+          <h2 className="font-display text-2xl font-semibold">Webhooks</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Add endpoints under Developer → Webhooks. Events: <code className="font-mono text-primary">session.revoked</code>,{" "}
+            <code className="font-mono text-primary">user.updated</code>, <code className="font-mono text-primary">consent.revoked</code>,{" "}
+            <code className="font-mono text-primary">auth.backup_code_recovered</code>. Payloads carry only the user id (
+            <code className="font-mono">sub</code>). Verify <code className="font-mono">X-Egreed-Signature: t=..,v1=..</code> as
+            HMAC-SHA256 of <code className="font-mono">{"`${t}.${rawBody}`"}</code> with your secret, and reject old timestamps.
+          </p>
+          <pre className="surface-panel mt-4 overflow-x-auto p-4 font-mono text-xs">
+            {`import crypto from "node:crypto";
+function verify(raw, header, secret) {
+  const { t, v1 } = Object.fromEntries(header.split(",").map((p) => p.split("=")));
+  if (Math.abs(Date.now() / 1000 - Number(t)) > 300) return false;
+  const expected = crypto.createHmac("sha256", secret).update(\`\${t}.\${raw}\`).digest("hex");
+  return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(v1));
+}`}
+          </pre>
+        </section>
       </main>
       <PublicFooter />
     </div>

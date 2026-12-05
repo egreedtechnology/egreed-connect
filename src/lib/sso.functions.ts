@@ -65,6 +65,8 @@ export const signOutEverywhere = createServerFn({ method: "POST" })
       status: "warning",
       description: "Signed out of all EGREED apps and devices",
     });
+    const { dispatchUserEvent } = await import("@/lib/webhooks.server");
+    await dispatchUserEvent(context.userId, "session.revoked", { reason: "global_signout" });
     return { ok: true };
   });
 

@@ -150,6 +150,10 @@ export const updateProfile = createServerFn({ method: "POST" })
       category: "account",
       description: "Profile details updated",
     });
+    {
+      const { dispatchUserEvent } = await import("@/lib/webhooks.server");
+      await dispatchUserEvent(userId, "user.updated", { fields: Object.keys(patch) });
+    }
 
     return row as Profile;
   });
@@ -589,6 +593,10 @@ export const remoteDeviceAction = createServerFn({ method: "POST" })
       .eq("id", data.deviceId)
       .eq("user_id", context.userId);
     if (error) throw new Error("Could not update this device.");
+    if (data.action !== "unlock") {
+      const { dispatchUserEvent } = await import("@/lib/webhooks.server");
+      await dispatchUserEvent(context.userId, "session.revoked", { reason: `device_${data.action}` });
+    }
     await writeAuditLog({
       userId: context.userId,
       eventType: `device.remote_${data.action}`,

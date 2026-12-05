@@ -191,6 +191,8 @@ export const revokeConnectedApp = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<{ ok: true }> => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     await context.supabase.from("oauth_consents").delete().eq("client_id", data.clientId);
+    const { dispatchUserEvent } = await import("@/lib/webhooks.server");
+    await dispatchUserEvent(context.userId, "consent.revoked", {}, [data.clientId]);
     await supabaseAdmin
       .from("oauth_tokens")
       .update({ revoked_at: new Date().toISOString() })

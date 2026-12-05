@@ -67,6 +67,10 @@ export const recoverWithBackupCode = createServerFn({ method: "POST" })
     const { error: passkeyError } = await db.from("passkeys").delete().eq("user_id", owner);
     if (passkeyError) throw new Error("Recovery code was used, but recovery could not finish. Try another backup code.");
     await writeAuditLog({ userId: owner, eventType: "auth.backup_code_recovery", category: "security", status: "warning", description: "Account recovered with a one-time backup code; passkeys and authenticators reset" });
+    {
+      const { dispatchUserEvent } = await import("@/lib/webhooks.server");
+      await dispatchUserEvent(owner, "auth.backup_code_recovered");
+    }
     const { data: link, error } = await db.auth.admin.generateLink({ type: "magiclink", email });
     if (error || !link.properties?.hashed_token) throw new Error("Recovery code was used. Sign in or use email recovery to finish.");
     return { tokenHash: link.properties.hashed_token };

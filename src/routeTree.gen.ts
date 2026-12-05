@@ -35,6 +35,7 @@ import { Route as AuthenticatedDeveloperLogsRouteImport } from './routes/_authen
 import { Route as AuthenticatedDeveloperSecretsRouteImport } from './routes/_authenticated/developer.secrets'
 import { Route as AuthenticatedDeveloperSetupRouteImport } from './routes/_authenticated/developer.setup'
 import { Route as AuthenticatedDeveloperTestingRouteImport } from './routes/_authenticated/developer.testing'
+import { Route as AuthenticatedDeveloperWebhooksRouteImport } from './routes/_authenticated/developer.webhooks'
 import { Route as AuthenticatedOrganizationsIndexRouteImport } from './routes/_authenticated/organizations.index'
 import { Route as AuthenticatedOrganizationsSlugRouteImport } from './routes/_authenticated/organizations.$slug'
 import { Route as ApiPublicOauthIntrospectRouteImport } from './routes/api/public/oauth/introspect'
@@ -196,6 +197,12 @@ const AuthenticatedDeveloperTestingRoute =
     path: '/testing',
     getParentRoute: () => AuthenticatedDeveloperRoute,
   } as any)
+const AuthenticatedDeveloperWebhooksRoute =
+  AuthenticatedDeveloperWebhooksRouteImport.update({
+    id: '/webhooks',
+    path: '/webhooks',
+    getParentRoute: () => AuthenticatedDeveloperRoute,
+  } as any)
 const AuthenticatedOrganizationsIndexRoute =
   AuthenticatedOrganizationsIndexRouteImport.update({
     id: '/',
@@ -301,6 +308,7 @@ export interface FileRoutesByFullPath {
   '/developer/secrets': typeof AuthenticatedDeveloperSecretsRoute
   '/developer/setup': typeof AuthenticatedDeveloperSetupRoute
   '/developer/testing': typeof AuthenticatedDeveloperTestingRoute
+  '/developer/webhooks': typeof AuthenticatedDeveloperWebhooksRoute
   '/organizations/$slug': typeof AuthenticatedOrganizationsSlugRoute
   '/account/': typeof AuthenticatedAccountIndexRoute
   '/developer/': typeof AuthenticatedDeveloperIndexRoute
@@ -340,6 +348,7 @@ export interface FileRoutesByTo {
   '/developer/secrets': typeof AuthenticatedDeveloperSecretsRoute
   '/developer/setup': typeof AuthenticatedDeveloperSetupRoute
   '/developer/testing': typeof AuthenticatedDeveloperTestingRoute
+  '/developer/webhooks': typeof AuthenticatedDeveloperWebhooksRoute
   '/organizations/$slug': typeof AuthenticatedOrganizationsSlugRoute
   '/account': typeof AuthenticatedAccountIndexRoute
   '/developer': typeof AuthenticatedDeveloperIndexRoute
@@ -384,6 +393,7 @@ export interface FileRoutesById {
   '/_authenticated/developer/secrets': typeof AuthenticatedDeveloperSecretsRoute
   '/_authenticated/developer/setup': typeof AuthenticatedDeveloperSetupRoute
   '/_authenticated/developer/testing': typeof AuthenticatedDeveloperTestingRoute
+  '/_authenticated/developer/webhooks': typeof AuthenticatedDeveloperWebhooksRoute
   '/_authenticated/organizations/$slug': typeof AuthenticatedOrganizationsSlugRoute
   '/_authenticated/account/': typeof AuthenticatedAccountIndexRoute
   '/_authenticated/developer/': typeof AuthenticatedDeveloperIndexRoute
@@ -428,6 +438,7 @@ export interface FileRouteTypes {
     | '/developer/secrets'
     | '/developer/setup'
     | '/developer/testing'
+    | '/developer/webhooks'
     | '/organizations/$slug'
     | '/account/'
     | '/developer/'
@@ -467,6 +478,7 @@ export interface FileRouteTypes {
     | '/developer/secrets'
     | '/developer/setup'
     | '/developer/testing'
+    | '/developer/webhooks'
     | '/organizations/$slug'
     | '/account'
     | '/developer'
@@ -510,6 +522,7 @@ export interface FileRouteTypes {
     | '/_authenticated/developer/secrets'
     | '/_authenticated/developer/setup'
     | '/_authenticated/developer/testing'
+    | '/_authenticated/developer/webhooks'
     | '/_authenticated/organizations/$slug'
     | '/_authenticated/account/'
     | '/_authenticated/developer/'
@@ -738,6 +751,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDeveloperTestingRouteImport
       parentRoute: typeof AuthenticatedDeveloperRoute
     }
+    '/_authenticated/developer/webhooks': {
+      id: '/_authenticated/developer/webhooks'
+      path: '/webhooks'
+      fullPath: '/developer/webhooks'
+      preLoaderRoute: typeof AuthenticatedDeveloperWebhooksRouteImport
+      parentRoute: typeof AuthenticatedDeveloperRoute
+    }
     '/_authenticated/organizations/': {
       id: '/_authenticated/organizations/'
       path: '/'
@@ -876,6 +896,7 @@ interface AuthenticatedDeveloperRouteChildren {
   AuthenticatedDeveloperSecretsRoute: typeof AuthenticatedDeveloperSecretsRoute
   AuthenticatedDeveloperSetupRoute: typeof AuthenticatedDeveloperSetupRoute
   AuthenticatedDeveloperTestingRoute: typeof AuthenticatedDeveloperTestingRoute
+  AuthenticatedDeveloperWebhooksRoute: typeof AuthenticatedDeveloperWebhooksRoute
   AuthenticatedDeveloperIndexRoute: typeof AuthenticatedDeveloperIndexRoute
 }
 
@@ -888,6 +909,7 @@ const AuthenticatedDeveloperRouteChildren: AuthenticatedDeveloperRouteChildren =
     AuthenticatedDeveloperSecretsRoute: AuthenticatedDeveloperSecretsRoute,
     AuthenticatedDeveloperSetupRoute: AuthenticatedDeveloperSetupRoute,
     AuthenticatedDeveloperTestingRoute: AuthenticatedDeveloperTestingRoute,
+    AuthenticatedDeveloperWebhooksRoute: AuthenticatedDeveloperWebhooksRoute,
     AuthenticatedDeveloperIndexRoute: AuthenticatedDeveloperIndexRoute,
   }
 

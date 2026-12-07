@@ -24,10 +24,12 @@ import { Route as OauthLogoutRouteImport } from './routes/oauth.logout'
 import { Route as AuthenticatedAccountIndexRouteImport } from './routes/_authenticated/account.index'
 import { Route as AuthenticatedAccountActivityRouteImport } from './routes/_authenticated/account.activity'
 import { Route as AuthenticatedAccountAppsRouteImport } from './routes/_authenticated/account.apps'
+import { Route as AuthenticatedAccountBillingRouteImport } from './routes/_authenticated/account.billing'
 import { Route as AuthenticatedAccountDevicesRouteImport } from './routes/_authenticated/account.devices'
 import { Route as AuthenticatedAccountPrivacyRouteImport } from './routes/_authenticated/account.privacy'
 import { Route as AuthenticatedAccountProfileRouteImport } from './routes/_authenticated/account.profile'
 import { Route as AuthenticatedAccountSecurityRouteImport } from './routes/_authenticated/account.security'
+import { Route as AuthenticatedBillingCallbackRouteImport } from './routes/_authenticated/billing.callback'
 import { Route as AuthenticatedDeveloperIndexRouteImport } from './routes/_authenticated/developer.index'
 import { Route as AuthenticatedDeveloperApplicationsRouteImport } from './routes/_authenticated/developer.applications'
 import { Route as AuthenticatedDeveloperKeysRouteImport } from './routes/_authenticated/developer.keys'
@@ -51,7 +53,9 @@ import { Route as ApiPublicV1OrganizationsRouteImport } from './routes/api/publi
 import { Route as ApiPublicV1SessionsRouteImport } from './routes/api/public/v1/sessions'
 import { Route as ApiPublicV1AuthSigninRouteImport } from './routes/api/public/v1/auth/signin'
 import { Route as ApiPublicV1AuthSignupRouteImport } from './routes/api/public/v1/auth/signup'
+import { Route as ApiPublicV1BillingPesapalIpnRouteImport } from './routes/api/public/v1/billing/pesapal/ipn'
 import { Route as ApiPublicV1UsersIdDataRouteImport } from './routes/api/public/v1/users/$id.data'
+import { Route as ApiPublicV1UsersIdEntitlementsRouteImport } from './routes/api/public/v1/users/$id.entitlements'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -132,6 +136,12 @@ const AuthenticatedAccountAppsRoute =
     path: '/apps',
     getParentRoute: () => AuthenticatedAccountRoute,
   } as any)
+const AuthenticatedAccountBillingRoute =
+  AuthenticatedAccountBillingRouteImport.update({
+    id: '/billing',
+    path: '/billing',
+    getParentRoute: () => AuthenticatedAccountRoute,
+  } as any)
 const AuthenticatedAccountDevicesRoute =
   AuthenticatedAccountDevicesRouteImport.update({
     id: '/devices',
@@ -155,6 +165,12 @@ const AuthenticatedAccountSecurityRoute =
     id: '/security',
     path: '/security',
     getParentRoute: () => AuthenticatedAccountRoute,
+  } as any)
+const AuthenticatedBillingCallbackRoute =
+  AuthenticatedBillingCallbackRouteImport.update({
+    id: '/billing/callback',
+    path: '/billing/callback',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedDeveloperIndexRoute =
   AuthenticatedDeveloperIndexRouteImport.update({
@@ -285,11 +301,23 @@ const ApiPublicV1AuthSignupRoute = ApiPublicV1AuthSignupRouteImport.update({
   path: '/api/public/v1/auth/signup',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicV1BillingPesapalIpnRoute =
+  ApiPublicV1BillingPesapalIpnRouteImport.update({
+    id: '/api/public/v1/billing/pesapal/ipn',
+    path: '/api/public/v1/billing/pesapal/ipn',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicV1UsersIdDataRoute = ApiPublicV1UsersIdDataRouteImport.update({
   id: '/api/public/v1/users/$id/data',
   path: '/api/public/v1/users/$id/data',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicV1UsersIdEntitlementsRoute =
+  ApiPublicV1UsersIdEntitlementsRouteImport.update({
+    id: '/api/public/v1/users/$id/entitlements',
+    path: '/api/public/v1/users/$id/entitlements',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -305,10 +333,12 @@ export interface FileRoutesByFullPath {
   '/oauth/logout': typeof OauthLogoutRoute
   '/account/activity': typeof AuthenticatedAccountActivityRoute
   '/account/apps': typeof AuthenticatedAccountAppsRoute
+  '/account/billing': typeof AuthenticatedAccountBillingRoute
   '/account/devices': typeof AuthenticatedAccountDevicesRoute
   '/account/privacy': typeof AuthenticatedAccountPrivacyRoute
   '/account/profile': typeof AuthenticatedAccountProfileRoute
   '/account/security': typeof AuthenticatedAccountSecurityRoute
+  '/billing/callback': typeof AuthenticatedBillingCallbackRoute
   '/developer/applications': typeof AuthenticatedDeveloperApplicationsRoute
   '/developer/keys': typeof AuthenticatedDeveloperKeysRoute
   '/developer/logs': typeof AuthenticatedDeveloperLogsRoute
@@ -333,7 +363,9 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/sessions': typeof ApiPublicV1SessionsRoute
   '/api/public/v1/auth/signin': typeof ApiPublicV1AuthSigninRoute
   '/api/public/v1/auth/signup': typeof ApiPublicV1AuthSignupRoute
+  '/api/public/v1/billing/pesapal/ipn': typeof ApiPublicV1BillingPesapalIpnRoute
   '/api/public/v1/users/$id/data': typeof ApiPublicV1UsersIdDataRoute
+  '/api/public/v1/users/$id/entitlements': typeof ApiPublicV1UsersIdEntitlementsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -346,10 +378,12 @@ export interface FileRoutesByTo {
   '/oauth/logout': typeof OauthLogoutRoute
   '/account/activity': typeof AuthenticatedAccountActivityRoute
   '/account/apps': typeof AuthenticatedAccountAppsRoute
+  '/account/billing': typeof AuthenticatedAccountBillingRoute
   '/account/devices': typeof AuthenticatedAccountDevicesRoute
   '/account/privacy': typeof AuthenticatedAccountPrivacyRoute
   '/account/profile': typeof AuthenticatedAccountProfileRoute
   '/account/security': typeof AuthenticatedAccountSecurityRoute
+  '/billing/callback': typeof AuthenticatedBillingCallbackRoute
   '/developer/applications': typeof AuthenticatedDeveloperApplicationsRoute
   '/developer/keys': typeof AuthenticatedDeveloperKeysRoute
   '/developer/logs': typeof AuthenticatedDeveloperLogsRoute
@@ -374,7 +408,9 @@ export interface FileRoutesByTo {
   '/api/public/v1/sessions': typeof ApiPublicV1SessionsRoute
   '/api/public/v1/auth/signin': typeof ApiPublicV1AuthSigninRoute
   '/api/public/v1/auth/signup': typeof ApiPublicV1AuthSignupRoute
+  '/api/public/v1/billing/pesapal/ipn': typeof ApiPublicV1BillingPesapalIpnRoute
   '/api/public/v1/users/$id/data': typeof ApiPublicV1UsersIdDataRoute
+  '/api/public/v1/users/$id/entitlements': typeof ApiPublicV1UsersIdEntitlementsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -392,10 +428,12 @@ export interface FileRoutesById {
   '/oauth/logout': typeof OauthLogoutRoute
   '/_authenticated/account/activity': typeof AuthenticatedAccountActivityRoute
   '/_authenticated/account/apps': typeof AuthenticatedAccountAppsRoute
+  '/_authenticated/account/billing': typeof AuthenticatedAccountBillingRoute
   '/_authenticated/account/devices': typeof AuthenticatedAccountDevicesRoute
   '/_authenticated/account/privacy': typeof AuthenticatedAccountPrivacyRoute
   '/_authenticated/account/profile': typeof AuthenticatedAccountProfileRoute
   '/_authenticated/account/security': typeof AuthenticatedAccountSecurityRoute
+  '/_authenticated/billing/callback': typeof AuthenticatedBillingCallbackRoute
   '/_authenticated/developer/applications': typeof AuthenticatedDeveloperApplicationsRoute
   '/_authenticated/developer/keys': typeof AuthenticatedDeveloperKeysRoute
   '/_authenticated/developer/logs': typeof AuthenticatedDeveloperLogsRoute
@@ -420,7 +458,9 @@ export interface FileRoutesById {
   '/api/public/v1/sessions': typeof ApiPublicV1SessionsRoute
   '/api/public/v1/auth/signin': typeof ApiPublicV1AuthSigninRoute
   '/api/public/v1/auth/signup': typeof ApiPublicV1AuthSignupRoute
+  '/api/public/v1/billing/pesapal/ipn': typeof ApiPublicV1BillingPesapalIpnRoute
   '/api/public/v1/users/$id/data': typeof ApiPublicV1UsersIdDataRoute
+  '/api/public/v1/users/$id/entitlements': typeof ApiPublicV1UsersIdEntitlementsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -438,10 +478,12 @@ export interface FileRouteTypes {
     | '/oauth/logout'
     | '/account/activity'
     | '/account/apps'
+    | '/account/billing'
     | '/account/devices'
     | '/account/privacy'
     | '/account/profile'
     | '/account/security'
+    | '/billing/callback'
     | '/developer/applications'
     | '/developer/keys'
     | '/developer/logs'
@@ -466,7 +508,9 @@ export interface FileRouteTypes {
     | '/api/public/v1/sessions'
     | '/api/public/v1/auth/signin'
     | '/api/public/v1/auth/signup'
+    | '/api/public/v1/billing/pesapal/ipn'
     | '/api/public/v1/users/$id/data'
+    | '/api/public/v1/users/$id/entitlements'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -479,10 +523,12 @@ export interface FileRouteTypes {
     | '/oauth/logout'
     | '/account/activity'
     | '/account/apps'
+    | '/account/billing'
     | '/account/devices'
     | '/account/privacy'
     | '/account/profile'
     | '/account/security'
+    | '/billing/callback'
     | '/developer/applications'
     | '/developer/keys'
     | '/developer/logs'
@@ -507,7 +553,9 @@ export interface FileRouteTypes {
     | '/api/public/v1/sessions'
     | '/api/public/v1/auth/signin'
     | '/api/public/v1/auth/signup'
+    | '/api/public/v1/billing/pesapal/ipn'
     | '/api/public/v1/users/$id/data'
+    | '/api/public/v1/users/$id/entitlements'
   id:
     | '__root__'
     | '/'
@@ -524,10 +572,12 @@ export interface FileRouteTypes {
     | '/oauth/logout'
     | '/_authenticated/account/activity'
     | '/_authenticated/account/apps'
+    | '/_authenticated/account/billing'
     | '/_authenticated/account/devices'
     | '/_authenticated/account/privacy'
     | '/_authenticated/account/profile'
     | '/_authenticated/account/security'
+    | '/_authenticated/billing/callback'
     | '/_authenticated/developer/applications'
     | '/_authenticated/developer/keys'
     | '/_authenticated/developer/logs'
@@ -552,7 +602,9 @@ export interface FileRouteTypes {
     | '/api/public/v1/sessions'
     | '/api/public/v1/auth/signin'
     | '/api/public/v1/auth/signup'
+    | '/api/public/v1/billing/pesapal/ipn'
     | '/api/public/v1/users/$id/data'
+    | '/api/public/v1/users/$id/entitlements'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -578,7 +630,9 @@ export interface RootRouteChildren {
   ApiPublicV1SessionsRoute: typeof ApiPublicV1SessionsRoute
   ApiPublicV1AuthSigninRoute: typeof ApiPublicV1AuthSigninRoute
   ApiPublicV1AuthSignupRoute: typeof ApiPublicV1AuthSignupRoute
+  ApiPublicV1BillingPesapalIpnRoute: typeof ApiPublicV1BillingPesapalIpnRoute
   ApiPublicV1UsersIdDataRoute: typeof ApiPublicV1UsersIdDataRoute
+  ApiPublicV1UsersIdEntitlementsRoute: typeof ApiPublicV1UsersIdEntitlementsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -688,6 +742,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAccountAppsRouteImport
       parentRoute: typeof AuthenticatedAccountRoute
     }
+    '/_authenticated/account/billing': {
+      id: '/_authenticated/account/billing'
+      path: '/billing'
+      fullPath: '/account/billing'
+      preLoaderRoute: typeof AuthenticatedAccountBillingRouteImport
+      parentRoute: typeof AuthenticatedAccountRoute
+    }
     '/_authenticated/account/devices': {
       id: '/_authenticated/account/devices'
       path: '/devices'
@@ -715,6 +776,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/account/security'
       preLoaderRoute: typeof AuthenticatedAccountSecurityRouteImport
       parentRoute: typeof AuthenticatedAccountRoute
+    }
+    '/_authenticated/billing/callback': {
+      id: '/_authenticated/billing/callback'
+      path: '/billing/callback'
+      fullPath: '/billing/callback'
+      preLoaderRoute: typeof AuthenticatedBillingCallbackRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/developer/': {
       id: '/_authenticated/developer/'
@@ -877,11 +945,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicV1AuthSignupRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/v1/billing/pesapal/ipn': {
+      id: '/api/public/v1/billing/pesapal/ipn'
+      path: '/api/public/v1/billing/pesapal/ipn'
+      fullPath: '/api/public/v1/billing/pesapal/ipn'
+      preLoaderRoute: typeof ApiPublicV1BillingPesapalIpnRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/v1/users/$id/data': {
       id: '/api/public/v1/users/$id/data'
       path: '/api/public/v1/users/$id/data'
       fullPath: '/api/public/v1/users/$id/data'
       preLoaderRoute: typeof ApiPublicV1UsersIdDataRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/users/$id/entitlements': {
+      id: '/api/public/v1/users/$id/entitlements'
+      path: '/api/public/v1/users/$id/entitlements'
+      fullPath: '/api/public/v1/users/$id/entitlements'
+      preLoaderRoute: typeof ApiPublicV1UsersIdEntitlementsRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -890,6 +972,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedAccountRouteChildren {
   AuthenticatedAccountActivityRoute: typeof AuthenticatedAccountActivityRoute
   AuthenticatedAccountAppsRoute: typeof AuthenticatedAccountAppsRoute
+  AuthenticatedAccountBillingRoute: typeof AuthenticatedAccountBillingRoute
   AuthenticatedAccountDevicesRoute: typeof AuthenticatedAccountDevicesRoute
   AuthenticatedAccountPrivacyRoute: typeof AuthenticatedAccountPrivacyRoute
   AuthenticatedAccountProfileRoute: typeof AuthenticatedAccountProfileRoute
@@ -900,6 +983,7 @@ interface AuthenticatedAccountRouteChildren {
 const AuthenticatedAccountRouteChildren: AuthenticatedAccountRouteChildren = {
   AuthenticatedAccountActivityRoute: AuthenticatedAccountActivityRoute,
   AuthenticatedAccountAppsRoute: AuthenticatedAccountAppsRoute,
+  AuthenticatedAccountBillingRoute: AuthenticatedAccountBillingRoute,
   AuthenticatedAccountDevicesRoute: AuthenticatedAccountDevicesRoute,
   AuthenticatedAccountPrivacyRoute: AuthenticatedAccountPrivacyRoute,
   AuthenticatedAccountProfileRoute: AuthenticatedAccountProfileRoute,
@@ -959,12 +1043,14 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAccountRoute: typeof AuthenticatedAccountRouteWithChildren
   AuthenticatedDeveloperRoute: typeof AuthenticatedDeveloperRouteWithChildren
   AuthenticatedOrganizationsRoute: typeof AuthenticatedOrganizationsRouteWithChildren
+  AuthenticatedBillingCallbackRoute: typeof AuthenticatedBillingCallbackRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAccountRoute: AuthenticatedAccountRouteWithChildren,
   AuthenticatedDeveloperRoute: AuthenticatedDeveloperRouteWithChildren,
   AuthenticatedOrganizationsRoute: AuthenticatedOrganizationsRouteWithChildren,
+  AuthenticatedBillingCallbackRoute: AuthenticatedBillingCallbackRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
@@ -994,7 +1080,9 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicV1SessionsRoute: ApiPublicV1SessionsRoute,
   ApiPublicV1AuthSigninRoute: ApiPublicV1AuthSigninRoute,
   ApiPublicV1AuthSignupRoute: ApiPublicV1AuthSignupRoute,
+  ApiPublicV1BillingPesapalIpnRoute: ApiPublicV1BillingPesapalIpnRoute,
   ApiPublicV1UsersIdDataRoute: ApiPublicV1UsersIdDataRoute,
+  ApiPublicV1UsersIdEntitlementsRoute: ApiPublicV1UsersIdEntitlementsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

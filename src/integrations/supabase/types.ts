@@ -147,6 +147,25 @@ export type Database = {
         }
         Relationships: []
       }
+      billing_settings: {
+        Row: {
+          key: string
+          updated_at: string
+          value: string
+        }
+        ComputedFields: never
+        Insert: {
+          key: string
+          updated_at?: string
+          value: string
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          value?: string
+        }
+        Relationships: []
+      }
       business_user_data: {
         Row: {
           business_id: string
@@ -539,6 +558,115 @@ export type Database = {
         }
         Relationships: []
       }
+      payment_transactions: {
+        Row: {
+          amount: number
+          applied_at: string | null
+          confirmation_code: string | null
+          created_at: string
+          currency: string
+          id: string
+          merchant_reference: string
+          order_tracking_id: string | null
+          payment_method: string | null
+          plan_id: string
+          raw_status: Json | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          applied_at?: string | null
+          confirmation_code?: string | null
+          created_at?: string
+          currency: string
+          id?: string
+          merchant_reference: string
+          order_tracking_id?: string | null
+          payment_method?: string | null
+          plan_id: string
+          raw_status?: Json | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          applied_at?: string | null
+          confirmation_code?: string | null
+          created_at?: string
+          currency?: string
+          id?: string
+          merchant_reference?: string
+          order_tracking_id?: string | null
+          payment_method?: string | null
+          plan_id?: string
+          raw_status?: Json | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_transactions_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "product_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_plans: {
+        Row: {
+          created_at: string
+          currency: string
+          description: string | null
+          features: string[]
+          id: string
+          is_active: boolean
+          name: string
+          period_days: number
+          price: number
+          product: string
+          product_name: string
+          sort_order: number
+          tier: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          currency?: string
+          description?: string | null
+          features?: string[]
+          id?: string
+          is_active?: boolean
+          name: string
+          period_days?: number
+          price: number
+          product: string
+          product_name: string
+          sort_order?: number
+          tier: string
+        }
+        Update: {
+          created_at?: string
+          currency?: string
+          description?: string | null
+          features?: string[]
+          id?: string
+          is_active?: boolean
+          name?: string
+          period_days?: number
+          price?: number
+          product?: string
+          product_name?: string
+          sort_order?: number
+          tier?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -612,6 +740,48 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      subscriptions: {
+        Row: {
+          created_at: string
+          id: string
+          plan_id: string
+          product: string
+          status: string
+          updated_at: string
+          user_id: string
+          valid_until: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          plan_id: string
+          product: string
+          status?: string
+          updated_at?: string
+          user_id: string
+          valid_until: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          plan_id?: string
+          product?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+          valid_until?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscriptions_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "product_plans"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       trusted_devices: {
         Row: {

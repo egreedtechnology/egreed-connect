@@ -53,6 +53,7 @@ export const API_SCOPES = [
   "audit:read",
   "users:read",
   "users:write",
+  "billing:read",
 ] as const;
 
 export type ApiScope = (typeof API_SCOPES)[number];
@@ -111,6 +112,12 @@ export const API_SCOPE_DETAILS: Record<
     label: "Read your users' data",
     description: "Read data your business stored for people who use your own sign-up/sign-in form.",
     endpoints: ["GET /api/public/v1/users/:id/data"],
+    risk: "medium",
+  },
+  "billing:read": {
+    label: "Read subscriptions",
+    description: "Check which EGREED product plans a person has paid for.",
+    endpoints: ["GET /api/public/v1/users/:id/entitlements"],
     risk: "medium",
   },
   "users:write": {

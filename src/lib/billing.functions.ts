@@ -1,0 +1,57 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/lib/auth-middleware";
+
+export const getBillingOverview = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const [plans, subs, txs] = await Promise.all([
+      context.supabase.from("product_plans").select("id, product, product_name, tier, name, description, features, price, currency, period_days").eq("is_active", true).order("sort_order"),
+      context.supabase.from("subscriptions").select("product, status, valid_until, plan_id"),
+      context.supabase.from("payment_transactions").select("id, plan_id, amount, currency, status, payment_method, created_at").order("created_at", { ascending: false }).limit(20),
+    ]);
+    const { pesapalConfigured, pesapalEnv } = await import("./pesapal.server");
+    return {
+      plans: plans.data ?? [], subscriptions: subs.data ?? [], payments: txs.data ?? [],
+      ready: pesapalConfigured(), mode: pesapalEnv(),
+    };
+  });
+
+export const startCheckout = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ planId: z.string().uuid() }).parse(d))
+  .handler(async ({ context, data }) => {
+    const { pesapalConfigured, submitOrder } = await import("./pesapal.server");
+    if (!pesapalConfigured()) throw new Error("Payments aren't set up yet.");
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+    const { data: plan } = await db.from("product_plans").select("*").eq("id", data.planId).eq("is_active", true).maybeSingle();
+    if (!plan) throw new Error("That plan isn't available.");
+    const { data: profile } = await db.from("profiles").select("full_name").eq("id", context.userId).maybeSingle();
+    const email = (context.claims as { email?: string }).email;
+    if (!email) throw new Error("Your account has no email address.");
+    const { getRequest } = await import("@tanstack/react-start/server");
+    const { issuerFromRequest } = await import("./oauth.server");
+    const origin = issuerFromRequest(getRequest());
+    const reference = `EGR-${crypto.randomUUID().replace(/-/g, "").slice(0, 20).toUpperCase()}`;
+    await db.from("payment_transactions").insert({
+      user_id: context.userId, plan_id: plan.id, merchant_reference: reference, amount: plan.price, currency: plan.currency,
+    });
+    const order = await submitOrder({
+      reference, amount: Number(plan.price), currency: plan.currency,
+      description: `${plan.product_name} ${plan.name}`, email, name: profile?.full_name,
+      callbackUrl: `${origin}/billing/callback`, ipnUrl: `${origin}/api/public/v1/billing/pesapal/ipn`,
+    });
+    await db.from("payment_transactions").update({ order_tracking_id: order.order_tracking_id }).eq("merchant_reference", reference);
+    return { redirectUrl: order.redirect_url };
+  });
+
+export const confirmPayment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ orderTrackingId: z.string().min(8).max(100) }).parse(d))
+  .handler(async ({ context, data }) => {
+    const { data: tx } = await context.supabase.from("payment_transactions").select("id").eq("order_tracking_id", data.orderTrackingId).maybeSingle();
+    if (!tx) return { status: "unknown" as const };
+    const { verifyAndApply } = await import("./billing.server");
+    const r = await verifyAndApply(data.orderTrackingId);
+    return { status: r.status };
+  });

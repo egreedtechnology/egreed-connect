@@ -21,7 +21,7 @@ export async function verifyAndApply(orderTrackingId: string) {
   if (status === "completed" && !amountOk) status = "failed";
   await db.from("payment_transactions").update({
     status, payment_method: st.payment_method ?? null, confirmation_code: st.confirmation_code ?? null,
-    raw_status: st as unknown as Record<string, unknown>,
+    raw_status: JSON.parse(JSON.stringify(st)),
   }).eq("id", tx.id);
   if (status !== "completed") return { status, txId: tx.id };
 

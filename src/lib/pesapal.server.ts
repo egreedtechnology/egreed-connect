@@ -57,7 +57,7 @@ export async function ensureIpnId(ipnUrl: string): Promise<string> {
 
 export async function submitOrder(input: {
   reference: string; amount: number; currency: string; description: string;
-  callbackUrl: string; ipnUrl: string; email: string; name?: string | null;
+  callbackUrl: string; ipnUrl: string; email: string; name?: string | null | undefined;
 }) {
   const token = await pesapalToken();
   const notification_id = await ensureIpnId(input.ipnUrl);

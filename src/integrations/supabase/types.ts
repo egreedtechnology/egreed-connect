@@ -932,6 +932,7 @@ export type Database = {
           owner_id: string
           payload: NonNullable<Json>
           retried: boolean
+          retry_claimed_until: string | null
           retry_of: string | null
           status_code: number | null
           success: boolean
@@ -949,6 +950,7 @@ export type Database = {
           owner_id: string
           payload?: NonNullable<Json>
           retried?: boolean
+          retry_claimed_until?: string | null
           retry_of?: string | null
           status_code?: number | null
           success?: boolean
@@ -965,6 +967,7 @@ export type Database = {
           owner_id?: string
           payload?: NonNullable<Json>
           retried?: boolean
+          retry_claimed_until?: string | null
           retry_of?: string | null
           status_code?: number | null
           success?: boolean
@@ -1066,6 +1069,10 @@ export type Database = {
       }
       replace_account_backup_codes: {
         Args: { p_hashes: string[]; p_user: string }
+        Returns: undefined
+      }
+      sync_webhook_retry_schedule: {
+        Args: Record<PropertyKey, never>
         Returns: undefined
       }
     }

@@ -1,0 +1,2 @@
+ALTER TABLE public.webhook_deliveries ADD COLUMN retry_claimed_until timestamptz;
+COMMENT ON COLUMN public.webhook_deliveries.retry_claimed_until IS 'Short-lived retry reservation; expired reservations may be reclaimed after an interrupted sender.';

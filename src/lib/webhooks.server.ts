@@ -29,6 +29,10 @@ export function retryDelayMs(attempt: number): number {
   return 60_000 * 2 ** (attempt - 1);
 }
 
+export function shouldAutoRetry(success: boolean, type: string, attempt: number): boolean {
+  return !success && type !== "ping" && attempt < WEBHOOK_MAX_ATTEMPTS;
+}
+
 type DeliverOpts = { payload?: { id: string; type: string; created_at: string; data: unknown }; attempt?: number; retryOf?: string | null };
 
 export async function deliverWebhook(ep: Endpoint, type: string, data: Record<string, unknown>, opts: DeliverOpts = {}) {
@@ -43,7 +47,7 @@ export async function deliverWebhook(ep: Endpoint, type: string, data: Record<st
     const res = await fetch(ep.url, {
       method: "POST",
       redirect: "manual",
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.timeout(3000),
       headers: {
         "content-type": "application/json",
         "user-agent": "EGREED-ID-Webhooks/1.0",
@@ -60,38 +64,55 @@ export async function deliverWebhook(ep: Endpoint, type: string, data: Record<st
     error = e instanceof Error ? e.message.slice(0, 300) : "Request failed";
   }
   const success = status !== null && status >= 200 && status < 300;
-  const nextRetryAt = !success && type !== "ping" && attempt < WEBHOOK_MAX_ATTEMPTS
+  const nextRetryAt = shouldAutoRetry(success, type, attempt)
     ? new Date(Date.now() + retryDelayMs(attempt)).toISOString() : null;
   const db = await admin();
-  await db.from("webhook_deliveries").insert({
+  const { error: saveError } = await db.from("webhook_deliveries").insert({
     endpoint_id: ep.id, owner_id: ep.owner_id, event_type: type, payload: JSON.parse(body),
     status_code: status, success, duration_ms: Date.now() - started,
     error: error ?? (success ? null : `HTTP ${status}`),
     attempt, next_retry_at: nextRetryAt, retry_of: opts.retryOf ?? null,
   });
+  if (saveError) throw new Error("Could not record webhook delivery.");
   return { success, status, error, nextRetryAt };
 }
 
 /** Re-sends a failed delivery's original payload (same event id) and closes the old row. */
 export async function redeliver(deliveryId: string, ownerId?: string) {
   const db = await admin();
-  let q = db.from("webhook_deliveries").update({ next_retry_at: null, retried: true })
+  let read = db.from("webhook_deliveries").select("endpoint_id").eq("id", deliveryId);
+  if (ownerId) read = read.eq("owner_id", ownerId);
+  const { data: original } = await read.maybeSingle();
+  if (!original) return null;
+  const { data: ep } = await db.from("webhook_endpoints").select("id, owner_id, url, secret, is_active").eq("id", original.endpoint_id).maybeSingle();
+  if (!ep || !ep.is_active) return { success: false, status: null, error: "Endpoint is paused or deleted", nextRetryAt: null };
+  const now = new Date();
+  let q = db.from("webhook_deliveries").update({ retry_claimed_until: new Date(now.getTime() + 60_000).toISOString() })
+    .or(`retry_claimed_until.is.null,retry_claimed_until.lt.${now.toISOString()}`)
     .eq("id", deliveryId).eq("success", false).eq("retried", false);
   if (ownerId) q = q.eq("owner_id", ownerId);
   const { data: claimed } = await q.select("id, endpoint_id, event_type, payload, attempt").maybeSingle();
   if (!claimed) return null;
-  const { data: ep } = await db.from("webhook_endpoints").select("id, owner_id, url, secret, is_active").eq("id", claimed.endpoint_id).maybeSingle();
-  if (!ep || !ep.is_active) return { success: false, status: null, error: "Endpoint is paused or deleted", nextRetryAt: null };
   const payload = claimed.payload as NonNullable<DeliverOpts["payload"]>;
-  return deliverWebhook(ep, claimed.event_type, {}, { payload, attempt: claimed.attempt + 1, retryOf: claimed.id });
+  try {
+    const result = await deliverWebhook(ep, claimed.event_type, {}, { payload, attempt: claimed.attempt + 1, retryOf: claimed.id });
+    const { error } = await db.from("webhook_deliveries").update({ next_retry_at: null, retried: true, retry_claimed_until: null }).eq("id", claimed.id);
+    if (error) throw new Error("Could not finish recording webhook retry.");
+    return result;
+  } catch (error) {
+    await db.from("webhook_deliveries").update({ retry_claimed_until: null }).eq("id", claimed.id);
+    throw error;
+  }
 }
 
 export async function processDueRetries(limit = 25) {
   const db = await admin();
   const { data: due } = await db.from("webhook_deliveries").select("id")
-    .lte("next_retry_at", new Date().toISOString()).eq("retried", false).limit(limit);
+    .lte("next_retry_at", new Date().toISOString()).eq("retried", false)
+    .lt("attempt", WEBHOOK_MAX_ATTEMPTS).neq("event_type", "ping").order("next_retry_at").limit(limit);
   const results = await Promise.allSettled((due ?? []).map((d) => redeliver(d.id)));
-  return { processed: results.length };
+  await db.rpc("sync_webhook_retry_schedule");
+  return { processed: results.filter((r) => r.status === "fulfilled" && r.value !== null).length };
 }
 
 /**
@@ -117,7 +138,7 @@ export async function dispatchUserEvent(userId: string, type: WebhookEvent, data
       .eq("is_active", true)
       .contains("events", [type]);
     const targets = (endpoints ?? []).filter((ep) =>
-      ep.client_id ? clientIds!.includes(ep.client_id) : true,
+      ep.client_id ? clientIds.includes(ep.client_id) : true,
     );
     await Promise.allSettled(
       targets.map((ep) => {

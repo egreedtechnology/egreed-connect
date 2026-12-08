@@ -64,6 +64,20 @@
       "when": 1796705353939,
       "tag": "0008_atomic_billing_activation",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796705717832,
+      "tag": "0009_bounded_webhook_retry_schedule",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796705739375,
+      "tag": "0010_webhook_retry_claim_lease",
+      "breakpoints": true
     }
   ]
 }

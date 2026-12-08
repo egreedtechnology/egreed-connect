@@ -626,6 +626,7 @@ export type Database = {
           features: string[]
           id: string
           is_active: boolean
+          is_demo: boolean
           name: string
           period_days: number
           price: number
@@ -642,6 +643,7 @@ export type Database = {
           features?: string[]
           id?: string
           is_active?: boolean
+          is_demo?: boolean
           name: string
           period_days?: number
           price: number
@@ -657,6 +659,7 @@ export type Database = {
           features?: string[]
           id?: string
           is_active?: boolean
+          is_demo?: boolean
           name?: string
           period_days?: number
           price?: number

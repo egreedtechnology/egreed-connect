@@ -1,0 +1,3 @@
+ALTER TABLE public.product_plans ADD COLUMN is_demo boolean NOT NULL DEFAULT false;
+UPDATE public.product_plans SET is_demo = true WHERE (product, tier, price) IN (('mail','starter',2000),('mail','pro',5000),('iwawe','standard',3000),('iwawe','business',10000)) AND NOT EXISTS(SELECT 1 FROM public.payment_transactions t WHERE t.plan_id = product_plans.id);
+COMMENT ON COLUMN public.product_plans.is_demo IS 'Preview pricing; server-side checkout must refuse demo plans.';

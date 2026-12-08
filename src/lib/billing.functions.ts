@@ -1,12 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/lib/auth-middleware";
+import { canPurchasePlan } from "./billing-rules";
 
 export const getBillingOverview = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const [plans, subs, txs] = await Promise.all([
-      context.supabase.from("product_plans").select("id, product, product_name, tier, name, description, features, price, currency, period_days").eq("is_active", true).order("sort_order"),
+      context.supabase.from("product_plans").select("id, product, product_name, tier, name, description, features, price, currency, period_days, is_demo").eq("is_active", true).order("sort_order"),
       context.supabase.from("subscriptions").select("product, status, valid_until, plan_id"),
       context.supabase.from("payment_transactions").select("id, plan_id, amount, currency, status, payment_method, created_at").order("created_at", { ascending: false }).limit(20),
     ]);
@@ -27,6 +28,7 @@ export const startCheckout = createServerFn({ method: "POST" })
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
     const { data: plan } = await db.from("product_plans").select("*").eq("id", data.planId).eq("is_active", true).maybeSingle();
     if (!plan) throw new Error("That plan isn't available.");
+    if (!canPurchasePlan(plan)) throw new Error("This is a preview plan. Pricing has not been approved yet.");
     const { data: profile } = await db.from("profiles").select("full_name").eq("id", context.userId).maybeSingle();
     const email = (context.claims as { email?: string }).email;
     if (!email) throw new Error("Your account has no email address.");

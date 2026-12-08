@@ -64,13 +64,14 @@ function BillingPage() {
                   <div key={p.id} className="surface-panel flex flex-col gap-3 p-5">
                     <div>
                       <p className="font-medium">{p.name}</p>
+                      {p.is_demo && <Badge variant="outline" className="mt-1">Example plan — not for sale</Badge>}
                       <p className="text-sm text-muted-foreground">{p.description}</p>
                     </div>
                     <p className="text-2xl font-semibold">{money(p.price, p.currency)}<span className="text-sm font-normal text-muted-foreground"> / {p.period_days} days</span></p>
                     <ul className="space-y-1 text-sm">
                       {p.features.map((f) => <li key={f} className="flex gap-2"><Check className="size-4 shrink-0 text-primary" />{f}</li>)}
                     </ul>
-                    <Button className="mt-auto" disabled={!data.ready || pay.isPending} onClick={() => pay.mutate(p.id)}>
+                    <Button className="mt-auto" disabled={p.is_demo || !data.ready || pay.isPending} onClick={() => pay.mutate(p.id)}>
                       {current ? "Renew" : "Choose plan"}
                     </Button>
                   </div>

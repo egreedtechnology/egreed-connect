@@ -78,6 +78,13 @@
       "when": 1796705739375,
       "tag": "0010_webhook_retry_claim_lease",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796705823045,
+      "tag": "0011_protect_example_billing_plans",
+      "breakpoints": true
     }
   ]
 }

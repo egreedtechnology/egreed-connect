@@ -1031,6 +1031,19 @@ export type Database = {
         Args: { p_bucket: string }
         Returns: boolean
       }
+      apply_verified_payment: {
+        Args: {
+          _amount: number
+          _confirmation: string
+          _currency: string
+          _method: string
+          _raw: Json
+          _reference: string
+          _status: string
+          _tracking_id: string
+        }
+        Returns: Json
+      }
       consume_account_backup_code: { Args: { p_hash: string }; Returns: string }
       has_org_role: {
         Args: {

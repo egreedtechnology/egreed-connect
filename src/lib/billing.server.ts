@@ -15,37 +15,20 @@ export async function verifyAndApply(orderTrackingId: string) {
   const { data: tx } = await db.from("payment_transactions").select("*").eq("order_tracking_id", orderTrackingId).maybeSingle();
   if (!tx) return { status: "unknown" as const };
   const st = await transactionStatus(orderTrackingId);
-  let status = mapStatus(st.status_code);
-  const amountOk = st.merchant_reference === tx.merchant_reference
-    && Number(st.amount) >= Number(tx.amount) && st.currency?.toUpperCase() === tx.currency.toUpperCase();
-  if (status === "completed" && !amountOk) status = "failed";
-  await db.from("payment_transactions").update({
-    status, payment_method: st.payment_method ?? null, confirmation_code: st.confirmation_code ?? null,
-    raw_status: JSON.parse(JSON.stringify(st)),
-  }).eq("id", tx.id);
-  if (status !== "completed") return { status, txId: tx.id };
-
-  const { data: claimed } = await db.from("payment_transactions")
-    .update({ applied_at: new Date().toISOString() }).eq("id", tx.id).is("applied_at", null).select("id").maybeSingle();
-  if (!claimed) return { status, txId: tx.id };
-
-  const { data: plan } = await db.from("product_plans").select("*").eq("id", tx.plan_id).single();
-  const { data: sub } = await db.from("subscriptions").select("valid_until, product")
-    .eq("user_id", tx.user_id).eq("product", plan!.product).maybeSingle();
-  const validUntil = extendValidUntil(sub ? new Date(sub.valid_until) : null, plan!.period_days);
-  await db.from("subscriptions").upsert({
-    user_id: tx.user_id, product: plan!.product, plan_id: plan!.id, status: "active", valid_until: validUntil.toISOString(),
-  }, { onConflict: "user_id,product" });
-  await db.from("audit_logs").insert({
-    user_id: tx.user_id, event_type: "billing.payment_completed", event_category: "billing", status: "success",
-    description: `Paid for ${plan!.product_name} ${plan!.name}`,
-    metadata: { amount: tx.amount, currency: tx.currency, method: st.payment_method ?? null },
+  const { data, error } = await db.rpc("apply_verified_payment", {
+    _tracking_id: orderTrackingId, _status: mapStatus(st.status_code), _amount: Number(st.amount),
+    _currency: st.currency, _reference: st.merchant_reference, _method: st.payment_method ?? "",
+    _confirmation: st.confirmation_code ?? "", _raw: JSON.parse(JSON.stringify(st)),
   });
-  const { dispatchUserEvent } = await import("./webhooks.server");
-  await dispatchUserEvent(tx.user_id, "subscription.activated", {
-    product: plan!.product, tier: plan!.tier, valid_until: validUntil.toISOString(),
-  });
-  return { status, txId: tx.id };
+  if (error) throw new Error("Payment verification could not be completed.");
+  const result = data as { status: "unknown" | "pending" | "completed" | "failed" | "reversed"; activated: boolean; product?: string; tier?: string; validUntil?: string };
+  if (result.activated) {
+    const { dispatchUserEvent } = await import("./webhooks.server");
+    await dispatchUserEvent(tx.user_id, "subscription.activated", {
+      product: result.product, tier: result.tier, valid_until: result.validUntil,
+    });
+  }
+  return { status: result.status, txId: tx.id };
 }
 
 export async function entitlementsFor(userId: string) {

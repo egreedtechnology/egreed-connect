@@ -11,6 +11,7 @@ export const getBillingOverview = createServerFn({ method: "GET" })
       context.supabase.from("payment_transactions").select("id, plan_id, amount, currency, status, payment_method, created_at").order("created_at", { ascending: false }).limit(20),
     ]);
     const { pesapalConfigured, pesapalEnv } = await import("./pesapal.server");
+    if (plans.error || subs.error || txs.error) throw new Error("Could not load billing. Please try again.");
     return {
       plans: plans.data ?? [], subscriptions: subs.data ?? [], payments: txs.data ?? [],
       ready: pesapalConfigured(), mode: pesapalEnv(),
@@ -33,15 +34,17 @@ export const startCheckout = createServerFn({ method: "POST" })
     const { issuerFromRequest } = await import("./oauth.server");
     const origin = issuerFromRequest(getRequest());
     const reference = `EGR-${crypto.randomUUID().replace(/-/g, "").slice(0, 20).toUpperCase()}`;
-    await db.from("payment_transactions").insert({
+    const { error: insertError } = await db.from("payment_transactions").insert({
       user_id: context.userId, plan_id: plan.id, merchant_reference: reference, amount: plan.price, currency: plan.currency,
     });
+    if (insertError) throw new Error("Could not create your payment.");
     const order = await submitOrder({
       reference, amount: Number(plan.price), currency: plan.currency,
       description: `${plan.product_name} ${plan.name}`, email, name: profile?.full_name,
       callbackUrl: `${origin}/billing/callback`, ipnUrl: `${origin}/api/public/v1/billing/pesapal/ipn`,
     });
-    await db.from("payment_transactions").update({ order_tracking_id: order.order_tracking_id }).eq("merchant_reference", reference);
+    const { error: saveError } = await db.from("payment_transactions").update({ order_tracking_id: order.order_tracking_id }).eq("merchant_reference", reference);
+    if (saveError) throw new Error("Could not save payment details. Please contact us before trying again.");
     return { redirectUrl: order.redirect_url };
   });
 

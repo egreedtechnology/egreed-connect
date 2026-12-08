@@ -20,6 +20,9 @@ export const Route = createFileRoute("/_authenticated/developer/webhooks")({
     meta: [
       { title: "Webhooks — EGREED Identity" },
       { name: "description", content: "Get signed notifications when sessions, profiles or app access change." },
+      { property: "og:title", content: "Webhooks — EGREED Identity" },
+      { property: "og:description", content: "Manage signed event notifications and retry failed deliveries." },
+      { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
     ],
   }),
   component: WebhooksPage,

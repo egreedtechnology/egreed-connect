@@ -13,6 +13,7 @@ export function pesapalConfigured(): boolean {
 async function call<T>(path: string, init: RequestInit & { token?: string } = {}): Promise<T> {
   const res = await fetch(`${base()}${path}`, {
     ...init,
+    signal: AbortSignal.timeout(15_000),
     headers: {
       accept: "application/json",
       "content-type": "application/json",
@@ -21,7 +22,7 @@ async function call<T>(path: string, init: RequestInit & { token?: string } = {}
   });
   const body = (await res.json().catch(() => ({}))) as T & { error?: { message?: string } | null };
   if (!res.ok || (body as { error?: unknown }).error) {
-    console.error("pesapal error", path, res.status, JSON.stringify(body).slice(0, 500));
+    console.error("pesapal error", path, res.status);
     throw new Error("Payment provider error");
   }
   return body;
@@ -29,6 +30,7 @@ async function call<T>(path: string, init: RequestInit & { token?: string } = {}
 
 let cached: { token: string; exp: number } | null = null;
 export async function pesapalToken(): Promise<string> {
+  if (!pesapalConfigured()) throw new Error("Payments aren't set up yet.");
   if (cached && cached.exp > Date.now() + 30_000) return cached.token;
   const r = await call<{ token: string; expiryDate: string }>("/Auth/RequestToken", {
     method: "POST",
@@ -37,6 +39,7 @@ export async function pesapalToken(): Promise<string> {
       consumer_secret: process.env["PESAPAL_CONSUMER_SECRET"],
     }),
   });
+  if (!r.token) throw new Error("Payment provider authentication failed.");
   cached = { token: r.token, exp: Date.parse(r.expiryDate) || Date.now() + 4 * 60_000 };
   return r.token;
 }

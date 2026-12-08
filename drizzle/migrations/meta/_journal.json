@@ -57,6 +57,13 @@
       "when": 1796679781891,
       "tag": "0007_billing_pesapal",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796705353939,
+      "tag": "0008_atomic_billing_activation",
+      "breakpoints": true
     }
   ]
 }

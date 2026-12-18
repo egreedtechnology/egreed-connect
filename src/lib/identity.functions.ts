@@ -6,6 +6,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/lib/auth-middleware";
+import { exactRedirectAllowed } from "./security-rules";
 import { API_SCOPES, OAUTH_SCOPES } from "./egreed";
 import {
   generateApiKey,
@@ -435,12 +436,12 @@ export const createOAuthClient = createServerFn({ method: "POST" })
         description: z.string().trim().max(280).optional().or(z.literal("")),
         client_type: z.enum(["confidential", "public"]),
         homepage_url: z.string().trim().url().max(200).optional().or(z.literal("")),
-        redirect_uris: z.array(z.string().trim().url().max(300)).max(10),
-        allow_any_redirect: z.boolean().default(false),
+        redirect_uris: z.array(z.string().trim().url().max(300).refine((u) => exactRedirectAllowed([u], u), "Use HTTPS or a localhost callback without credentials or fragments.")).min(1).max(10),
+        allow_any_redirect: z.literal(false).default(false),
         scopes: z.array(z.enum(OAUTH_SCOPES)).min(1).max(12),
       })
-      .refine((v) => v.allow_any_redirect || v.redirect_uris.length > 0, {
-        message: "Add at least one redirect URI, or choose to allow any address.",
+      .refine((v) => v.redirect_uris.length > 0, {
+        message: "Register at least one exact redirect URI.",
       })
       .parse(input),
   )
@@ -542,11 +543,11 @@ export const updateOAuthClientRedirects = createServerFn({ method: "POST" })
     z
       .object({
         clientId: z.string().uuid(),
-        redirect_uris: z.array(z.string().trim().url().max(300)).max(10),
-        allow_any_redirect: z.boolean(),
+        redirect_uris: z.array(z.string().trim().url().max(300).refine((u) => exactRedirectAllowed([u], u), "Use HTTPS or a localhost callback without credentials or fragments.")).min(1).max(10),
+        allow_any_redirect: z.literal(false),
       })
-      .refine((v) => v.allow_any_redirect || v.redirect_uris.length > 0, {
-        message: "Add at least one redirect URI, or choose to allow any address.",
+      .refine((v) => v.redirect_uris.length > 0, {
+        message: "Register at least one exact redirect URI.",
       })
       .parse(input),
   )

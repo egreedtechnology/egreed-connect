@@ -1039,6 +1039,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      account_assurance_satisfied: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       allow_account_recovery_attempt: {
         Args: { p_bucket: string }
         Returns: boolean
@@ -1057,6 +1061,10 @@ export type Database = {
         Returns: Json
       }
       consume_account_backup_code: { Args: { p_hash: string }; Returns: string }
+      create_owned_organization: {
+        Args: { p_name: string; p_slug: string }
+        Returns: string
+      }
       has_org_role: {
         Args: {
           _org_id: string
@@ -1079,6 +1087,10 @@ export type Database = {
       replace_account_backup_codes: {
         Args: { p_hashes: string[]; p_user: string }
         Returns: undefined
+      }
+      respond_to_org_invitation: {
+        Args: { p_accept: boolean; p_id: string }
+        Returns: string
       }
       sync_webhook_retry_schedule: {
         Args: Record<PropertyKey, never>

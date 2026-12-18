@@ -12,6 +12,7 @@
  *   these helpers.
  */
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { exactRedirectAllowed, activeTokenAllowed } from "./security-rules";
 
 export const ACCESS_TOKEN_TTL_SECONDS = 3600;
 export const REFRESH_TOKEN_TTL_SECONDS = 60 * 60 * 24 * 30;
@@ -73,8 +74,8 @@ export function verifyPkce(
 
 const CORS_HEADERS: Record<string, string> = {
   "access-control-allow-origin": "*",
-  "access-control-allow-methods": "GET, POST, OPTIONS",
-  "access-control-allow-headers": "authorization, content-type, accept",
+  "access-control-allow-methods": "GET, POST, PATCH, OPTIONS",
+  "access-control-allow-headers": "authorization, x-api-key, content-type, accept",
   "access-control-max-age": "86400",
 };
 
@@ -105,12 +106,14 @@ export function oauthError(
 
 /** Public origin of the identity issuer, derived from the incoming request. */
 export function issuerFromRequest(request: Request): string {
-  const url = new URL(request.url);
-  const forwardedHost = request.headers.get("x-forwarded-host");
-  const forwardedProto = request.headers.get("x-forwarded-proto");
-  const host = forwardedHost ?? url.host;
-  const proto = forwardedProto ?? (host.startsWith("localhost") ? "http" : "https");
-  return `${proto}://${host}`;
+  const configured = process.env["EGREED_ISSUER"];
+  if (configured) {
+    const url = new URL(configured);
+    if (url.protocol !== "https:" || url.username || url.password) throw new Error("Invalid issuer configuration.");
+    return url.origin;
+  }
+  // Never trust caller-supplied forwarding headers to choose the token issuer.
+  return new URL(request.url).origin;
 }
 
 /** Reads form-encoded or JSON request bodies into a flat record. */
@@ -293,9 +296,7 @@ export function clientSecretValid(client: OAuthClientRecord, secret: string | nu
 
 /** Exact-match redirect URI validation (OAuth 2.1 forbids fuzzy matching). */
 export function redirectUriAllowed(client: OAuthClientRecord, redirectUri: string): boolean {
-  if (client.redirect_uris.includes(redirectUri)) return true;
-  // Developer opted out of the allow-list: still require a safe, absolute URL.
-  return client.allow_any_redirect && isSafeOpenRedirect(redirectUri);
+  return exactRedirectAllowed(client.redirect_uris, redirectUri);
 }
 
 /** https anywhere, or http only on localhost; no credentials or fragments. */
@@ -472,7 +473,8 @@ export async function authenticateBearer(request: Request): Promise<TokenIdentit
     .eq("access_token_hash", sha256hex(token))
     .maybeSingle();
   if (!data || data.revoked_at) return null;
-  if (new Date(data.expires_at).getTime() < Date.now()) return null;
+  const client = await findClient(data.client_id);
+  if (!activeTokenAllowed(data, client)) return null;
 
   await db
     .from("oauth_tokens")

@@ -63,7 +63,7 @@ export async function handleToken(request: Request): Promise<Response> {
     if (new Date(row.expires_at).getTime() < Date.now()) {
       return oauth.oauthError("invalid_grant", "Authorization code has expired.");
     }
-    if (row.redirect_uri !== redirectUri) {
+    if (row.redirect_uri !== redirectUri || !oauth.redirectUriAllowed(client, redirectUri)) {
       return oauth.oauthError("invalid_grant", "redirect_uri does not match the code.");
     }
     if (client.client_type === "public" && !row.code_challenge) {
@@ -73,10 +73,12 @@ export async function handleToken(request: Request): Promise<Response> {
       return oauth.oauthError("invalid_grant", "PKCE verification failed.");
     }
 
-    await supabaseAdmin
+    const { data: claimed, error: claimError } = await supabaseAdmin
       .from("oauth_authorization_codes")
       .update({ used_at: new Date().toISOString() })
-      .eq("id", row.id);
+      .eq("id", row.id).is("used_at", null).gt("expires_at", new Date().toISOString())
+      .select("id").maybeSingle();
+    if (claimError || !claimed) return oauth.oauthError("invalid_grant", "Authorization code is no longer available.");
 
     const tokens = await oauth.issueTokens({
       clientId: client.client_id,
@@ -135,10 +137,12 @@ export async function handleToken(request: Request): Promise<Response> {
     }
 
     // Rotate: the presented refresh token is retired immediately.
-    await supabaseAdmin
+    const { data: claimed, error: claimError } = await supabaseAdmin
       .from("oauth_tokens")
       .update({ revoked_at: new Date().toISOString() })
-      .eq("id", row.id);
+      .eq("id", row.id).is("revoked_at", null)
+      .select("id").maybeSingle();
+    if (claimError || !claimed) return oauth.oauthError("invalid_grant", "Refresh token was already rotated.");
 
     const requested = (params["scope"] ?? "").split(" ").filter(Boolean);
     const scopes =

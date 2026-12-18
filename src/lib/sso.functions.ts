@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { exactRedirectAllowed } from "./security-rules";
 
 import { requireSupabaseAuth } from "@/lib/auth-middleware";
 import { writeAuditLog } from "@/lib/identity.server";
@@ -88,9 +89,5 @@ export const checkLogoutRedirect = createServerFn({ method: "POST" })
       .eq("client_id", data.clientId)
       .maybeSingle();
     if (!app?.is_active) return { allowed: false };
-    if (app.allow_any_redirect) return { allowed: true };
-    const origins = [...app.redirect_uris, app.homepage_url ?? ""].flatMap((u) => {
-      try { return [new URL(u).origin]; } catch { return []; }
-    });
-    return { allowed: origins.includes(target.origin) };
+    return { allowed: exactRedirectAllowed([...app.redirect_uris, ...(app.homepage_url ? [app.homepage_url] : [])], data.redirect) };
   });

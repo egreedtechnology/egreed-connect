@@ -9,6 +9,7 @@
 import { createMiddleware } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { createClient } from "@supabase/supabase-js";
+import { requiresSecondFactor } from "./security-rules";
 import type { Database } from "@/integrations/supabase/types";
 
 function backendConfig() {
@@ -41,6 +42,13 @@ export const requireSupabaseAuth = createMiddleware({ type: "function" }).server
 
     const { data, error } = await supabase.auth.getClaims(token);
     if (error || !data?.claims?.sub) throw new Error("Unauthorized: Invalid token");
+
+    // A signed JWT is not enough: revalidate account/session and enrolled factors.
+    const { data: account, error: accountError } = await supabase.auth.getUser(token);
+    if (accountError || account.user?.id !== data.claims.sub) throw new Error("Unauthorized: please sign in again.");
+    if (requiresSecondFactor(account.user.factors ?? [], data.claims["aal"])) {
+      throw new Error("Verify your authenticator code before accessing your account.");
+    }
 
     return next({ context: { supabase, userId: data.claims.sub, claims: data.claims } });
   },

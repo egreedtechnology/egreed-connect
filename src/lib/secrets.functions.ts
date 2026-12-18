@@ -9,21 +9,16 @@ const SECRETS = [
   { name: "EGREED_ISSUER", purpose: "Optional override of the public OIDC issuer address.", sensitive: false },
 ] as const;
 
-/**
- * Lists secret names, values, and whether they are configured.
- * Values are only returned to the signed-in owner (requireSupabaseAuth);
- * the UI masks them until the developer chooses to reveal them.
- */
+/** Only administrators can inspect configuration; private values never leave the server. */
 export const listProjectSecrets = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async () =>
-    SECRETS.map((s) => {
+  .handler(async ({ context }) => {
+    const { data: roles, error } = await context.supabase.from("user_roles").select("role")
+      .eq("user_id", context.userId).in("role", ["admin", "owner"]).limit(1);
+    if (error || !roles?.length) throw new Error("Only platform administrators can view project configuration.");
+    return SECRETS.map((s) => {
       const value = process.env[s.name];
-      return {
-        ...s,
-        configured: Boolean(value),
-        value: value ?? null,
-        maskedValue: value ? "•".repeat(16) : null,
-      };
-    }),
-  );
+      return { ...s, configured: Boolean(value), value: s.sensitive ? null : value ?? null,
+        maskedValue: value ? "•".repeat(16) : null };
+    });
+  });

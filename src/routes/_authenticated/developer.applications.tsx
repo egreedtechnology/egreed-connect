@@ -17,7 +17,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { ConnectionDetails } from "@/components/developer/ConnectionDetails";
 import { OAUTH_SCOPES, OAUTH_SCOPE_DESCRIPTIONS } from "@/lib/egreed";
@@ -57,7 +56,6 @@ function ApplicationsPage() {
   const [description, setDescription] = useState("");
   const [homepage, setHomepage] = useState("");
   const [redirects, setRedirects] = useState("");
-  const [allowAny, setAllowAny] = useState(false);
   const [clientType, setClientType] = useState<"confidential" | "public">("confidential");
   const [scopes, setScopes] = useState<string[]>(["openid", "profile", "email"]);
   const [secret, setSecret] = useState<string | null>(null);
@@ -84,7 +82,7 @@ function ApplicationsPage() {
             .split(/[\n,]/)
             .map((uri) => uri.trim())
             .filter(Boolean),
-          allow_any_redirect: allowAny,
+          allow_any_redirect: false,
           scopes,
         },
       }),
@@ -222,14 +220,14 @@ function ApplicationsPage() {
             <Label htmlFor="app-redirects">Redirect URIs</Label>
             <Textarea
               id="app-redirects"
-              required={!allowAny}
+              required
               rows={3}
               placeholder={"https://app.egreedtech.org/callback\nhttps://localhost:3000/callback"}
               value={redirects}
               onChange={(e) => setRedirects(e.target.value)}
             />
             <p className="text-xs text-muted-foreground">One URI per line.</p>
-            <AllowAnyToggle id="app-allow-any" checked={allowAny} onChange={setAllowAny} />
+            <p className="text-xs text-muted-foreground">Only registered exact callback URLs are accepted. HTTPS is required except on localhost.</p>
           </div>
           <div className="space-y-2 sm:col-span-2">
             <Label htmlFor="app-description">Description</Label>
@@ -352,31 +350,6 @@ function ApplicationsPage() {
   );
 }
 
-function AllowAnyToggle({
-  id,
-  checked,
-  onChange,
-}: {
-  id: string;
-  checked: boolean;
-  onChange: (value: boolean) => void;
-}) {
-  return (
-    <div className="flex items-start gap-3 rounded-lg border border-border/60 p-3">
-      <Switch id={id} checked={checked} onCheckedChange={onChange} />
-      <div className="space-y-0.5">
-        <Label htmlFor={id} className="text-sm">
-          Skip the list — allow any address
-        </Label>
-        <p className="text-xs text-muted-foreground">
-          Accepts any https:// address (http only for localhost). Handy while developing, but less
-          safe: turn it off and list your exact addresses before going live.
-        </p>
-      </div>
-    </div>
-  );
-}
-
 function RedirectEditor({
   client,
   onSaved,
@@ -387,7 +360,6 @@ function RedirectEditor({
   const update = useServerFn(updateOAuthClientRedirects);
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(client.redirect_uris.join("\n"));
-  const [allowAny, setAllowAny] = useState(client.allow_any_redirect);
 
   const save = useMutation({
     mutationFn: () =>
@@ -398,7 +370,7 @@ function RedirectEditor({
             .split(/[\n,]/)
             .map((u) => u.trim())
             .filter(Boolean),
-          allow_any_redirect: allowAny,
+          allow_any_redirect: false,
         },
       }),
     onSuccess: () => {
@@ -413,7 +385,7 @@ function RedirectEditor({
     return (
       <div className="mt-2 space-y-1">
         {client.allow_any_redirect && (
-          <Badge variant="destructive">Any address allowed</Badge>
+          <Badge variant="destructive">Exact redirect URLs required</Badge>
         )}
         <ul className="space-y-0.5">
           {client.redirect_uris.map((uri) => (
@@ -438,7 +410,7 @@ function RedirectEditor({
         value={text}
         onChange={(e) => setText(e.target.value)}
       />
-      <AllowAnyToggle id={`any-${client.id}`} checked={allowAny} onChange={setAllowAny} />
+      <p className="text-xs text-muted-foreground">Only these exact URLs will receive sign-in responses.</p>
       <div className="flex gap-2">
         <Button size="sm" disabled={save.isPending} onClick={() => save.mutate()}>
           {save.isPending && <Loader2 className="size-4 animate-spin" />}

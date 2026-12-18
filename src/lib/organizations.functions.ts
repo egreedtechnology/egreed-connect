@@ -109,22 +109,11 @@ export const createOrganization = createServerFn({ method: "POST" })
     const slug = slugify(data.slug);
     if (slug.length < 3) throw new Error("Choose a longer workspace address.");
 
-    const { data: org, error } = await supabase
-      .from("organizations")
-      .insert({ name: data.name, slug, created_by: userId })
-      .select("id, name, slug, plan, logo_url, created_at")
-      .single();
-    if (error) {
-      if (error.code === "23505" || error.message.includes("duplicate")) {
-        throw new Error("That workspace address is already taken.");
-      }
-      throw new Error("Could not create the organization.");
-    }
-
-    const { error: memberError } = await supabase
-      .from("organization_members")
-      .insert({ organization_id: org.id, user_id: userId, role: "owner" });
-    if (memberError) throw new Error("Organization created, but owner access could not be set.");
+    const { data: orgId, error } = await supabase.rpc("create_owned_organization", { p_name: data.name, p_slug: slug });
+    if (error || !orgId) throw new Error("Could not create the organization. Check that its address is unique.");
+    const { data: org, error: readError } = await supabase.from("organizations")
+      .select("id, name, slug, plan, logo_url, created_at").eq("id", orgId).single();
+    if (readError || !org) throw new Error("Could not load the new organization.");
 
     await writeAuditLog({
       userId,
@@ -289,27 +278,9 @@ export const respondToInvitation = createServerFn({ method: "POST" })
       throw new Error("This invitation has expired. Ask an admin to send a new one.");
     }
 
-    if (!data.accept) {
-      const { error } = await supabase
-        .from("organization_invitations")
-        .update({ status: "declined" })
-        .eq("id", invite.id);
-      if (error) throw new Error("Could not decline the invitation.");
-      return { ok: true, slug: null };
-    }
-
-    const { error: memberError } = await supabase
-      .from("organization_members")
-      .insert({ organization_id: invite.organization_id, user_id: userId, role: invite.role });
-    if (memberError && !memberError.message.includes("duplicate")) {
-      throw new Error("Could not join the organization.");
-    }
-
-    const { error } = await supabase
-      .from("organization_invitations")
-      .update({ status: "accepted", accepted_at: new Date().toISOString() })
-      .eq("id", invite.id);
-    if (error) throw new Error("Joined, but the invitation could not be closed out.");
+    const { error } = await supabase.rpc("respond_to_org_invitation", { p_id: invite.id, p_accept: data.accept });
+    if (error) throw new Error("Could not respond to the invitation. It may have already been answered.");
+    if (!data.accept) return { ok: true, slug: null };
 
     await writeAuditLog({
       userId,

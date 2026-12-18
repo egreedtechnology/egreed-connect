@@ -27,7 +27,7 @@ function SecretsPage() {
   const fetchSecrets = useServerFn(listProjectSecrets);
   const [revealed, setRevealed] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
-  const { data, isPending } = useQuery({
+  const { data, isPending, error } = useQuery({
     queryKey: ["developer", "secrets"],
     queryFn: () => fetchSecrets(),
   });
@@ -48,8 +48,8 @@ function SecretsPage() {
         <div>
           <h1 className="font-display text-3xl font-semibold tracking-tight">Project secrets</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Every secret this platform reads on the server. Values are masked by default — reveal them
-            only in a private place, and never share private keys.
+            Administrator-only configuration status. Public values can be revealed; private credentials
+            stay on the server and are never available here.
           </p>
         </div>
         <Button
@@ -63,7 +63,7 @@ function SecretsPage() {
           {revealed ? "Hide secrets key/value" : "Show secrets key/value"}
         </Button>
       </header>
-      {isPending ? (
+      {error ? (<p role="alert" className="surface-panel p-5 text-sm">{error.message}</p>) : isPending ? (
         <Skeleton className="h-56 w-full" />
       ) : (
         <ul className="space-y-3">
@@ -79,7 +79,7 @@ function SecretsPage() {
                 <p className="mt-1 text-xs text-muted-foreground">{s.purpose}</p>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <code className="max-w-full truncate rounded-md bg-muted px-2 py-1 font-mono text-xs text-muted-foreground">
-                    {revealed ? (s.value ?? "Not set") : (s.maskedValue ?? "Not set")}
+                    {revealed ? (s.sensitive && s.configured ? "Private — server only" : s.value ?? "Not set") : (s.maskedValue ?? "Not set")}
                   </code>
                   {revealed && s.value && (
                     <Button

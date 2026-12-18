@@ -1,6 +1,12 @@
+import { webhookDestinationAllowed } from "./security-rules";
 import type { WebhookEvent } from "@/lib/webhook-events";
 
 type Endpoint = { id: string; owner_id: string; url: string; secret: string };
+
+export function requireApprovedWebhookDestination(url: string): void {
+  const hosts = (process.env["WEBHOOK_ALLOWED_HOSTS"] ?? "").split(",").map((h) => h.trim()).filter(Boolean);
+  if (!webhookDestinationAllowed(url, hosts)) throw new Error("Webhook destination is not approved by the platform administrator.");
+}
 
 async function admin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -44,6 +50,7 @@ export async function deliverWebhook(ep: Endpoint, type: string, data: Record<st
   let status: number | null = null;
   let error: string | null = null;
   try {
+    requireApprovedWebhookDestination(ep.url);
     const res = await fetch(ep.url, {
       method: "POST",
       redirect: "manual",

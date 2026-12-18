@@ -92,6 +92,13 @@
       "when": 1797589275986,
       "tag": "0012_telco_payment_isolation",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797593399414,
+      "tag": "0013_identity_authorization_hardening",
+      "breakpoints": true
     }
   ]
 }

@@ -14,3 +14,8 @@
 - Apply provider-verified payments through the server-only transactional database function with payment and per-product locks; activation and its idempotency marker must commit together to prevent lost payments or duplicate renewals.
 - Webhook retries use expiring claims and a managed timer paused on queue drain and reactivated by delivery changes; this avoids concurrent resend and idle polling. The retry schedule function targets the managed job ID returned at creation and must be updated if that job is replaced.
 - Direct telco adapters live in server-only helpers; sandbox and simulated transactions never fulfill production subscriptions, enforced in the transactional activation function. Airtel status-only responses are not proof of live payment; live integration waits for verified amounts and provider-approved static-egress infrastructure.
+
+- Private platform credentials never leave server handlers; configuration inspection requires a protected owner/admin role.
+- OAuth redirects require exact registered safe URLs, token consumption uses conditional atomic claims, and every bearer check rejects disabled clients.
+- Enrolled authenticators require verified assurance in server guards and restrictive account policies; organization creation and invitation acceptance use atomic database functions.
+- Webhook destinations require exact operator-approved HTTPS hosts in WEBHOOK_ALLOWED_HOSTS at creation and every delivery; no redirects or private network destinations.

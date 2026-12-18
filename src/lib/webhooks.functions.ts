@@ -6,8 +6,8 @@ import { WEBHOOK_EVENT_IDS } from "@/lib/webhook-events";
 
 const urlSchema = z.string().trim().max(500).url().refine((u) => {
   const x = new URL(u);
-  return x.protocol === "https:" || (x.protocol === "http:" && ["localhost", "127.0.0.1"].includes(x.hostname));
-}, "Use an https:// address (http://localhost is allowed for testing)");
+  return x.protocol === "https:" && !x.username && !x.password && !x.hash;
+}, "Use a public HTTPS address without embedded credentials or fragments");
 
 export type WebhookEndpointRow = {
   id: string; client_id: string | null; url: string; description: string | null;
@@ -40,7 +40,8 @@ export const createWebhook = createServerFn({ method: "POST" })
     events: z.array(z.enum(WEBHOOK_EVENT_IDS)).min(1),
   }).parse(i))
   .handler(async ({ data, context }) => {
-    const { newWebhookSecret } = await import("@/lib/webhooks.server");
+    const { newWebhookSecret, requireApprovedWebhookDestination } = await import("@/lib/webhooks.server");
+    requireApprovedWebhookDestination(data.url);
     const { writeAuditLog } = await import("@/lib/identity.server");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     if (data.clientId) {

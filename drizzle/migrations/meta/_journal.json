@@ -85,6 +85,13 @@
       "when": 1796705823045,
       "tag": "0011_protect_example_billing_plans",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797589275986,
+      "tag": "0012_telco_payment_isolation",
+      "breakpoints": true
     }
   ]
 }

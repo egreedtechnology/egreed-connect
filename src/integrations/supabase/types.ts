@@ -565,11 +565,13 @@ export type Database = {
           confirmation_code: string | null
           created_at: string
           currency: string
+          environment: string
           id: string
           merchant_reference: string
           order_tracking_id: string | null
           payment_method: string | null
           plan_id: string
+          provider: string
           raw_status: Json | null
           status: string
           updated_at: string
@@ -582,11 +584,13 @@ export type Database = {
           confirmation_code?: string | null
           created_at?: string
           currency: string
+          environment?: string
           id?: string
           merchant_reference: string
           order_tracking_id?: string | null
           payment_method?: string | null
           plan_id: string
+          provider?: string
           raw_status?: Json | null
           status?: string
           updated_at?: string
@@ -598,11 +602,13 @@ export type Database = {
           confirmation_code?: string | null
           created_at?: string
           currency?: string
+          environment?: string
           id?: string
           merchant_reference?: string
           order_tracking_id?: string | null
           payment_method?: string | null
           plan_id?: string
+          provider?: string
           raw_status?: Json | null
           status?: string
           updated_at?: string

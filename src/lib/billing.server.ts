@@ -13,7 +13,7 @@ export function extendValidUntil(current: Date | null, periodDays: number, now =
 export async function verifyAndApply(orderTrackingId: string) {
   const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
   const { data: tx } = await db.from("payment_transactions").select("*").eq("order_tracking_id", orderTrackingId).maybeSingle();
-  if (!tx) return { status: "unknown" as const };
+  if (!tx || tx.provider !== "pesapal") return { status: "unknown" as const };
   const st = await transactionStatus(orderTrackingId);
   const { data, error } = await db.rpc("apply_verified_payment", {
     _tracking_id: orderTrackingId, _status: mapStatus(st.status_code), _amount: Number(st.amount),

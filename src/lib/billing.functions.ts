@@ -9,13 +9,13 @@ export const getBillingOverview = createServerFn({ method: "GET" })
     const [plans, subs, txs] = await Promise.all([
       context.supabase.from("product_plans").select("id, product, product_name, tier, name, description, features, price, currency, period_days, is_demo").eq("is_active", true).order("sort_order"),
       context.supabase.from("subscriptions").select("product, status, valid_until, plan_id"),
-      context.supabase.from("payment_transactions").select("id, plan_id, amount, currency, status, payment_method, created_at").order("created_at", { ascending: false }).limit(20),
+      context.supabase.from("payment_transactions").select("id, plan_id, amount, currency, status, payment_method, created_at, provider, environment").order("created_at", { ascending: false }).limit(20),
     ]);
-    const { pesapalConfigured, pesapalEnv } = await import("./pesapal.server");
+    const { telcoConnections } = await import("./telco.server");
     if (plans.error || subs.error || txs.error) throw new Error("Could not load billing. Please try again.");
     return {
       plans: plans.data ?? [], subscriptions: subs.data ?? [], payments: txs.data ?? [],
-      ready: pesapalConfigured(), mode: pesapalEnv(),
+      connections: telcoConnections(), mode: "sandbox" as const,
     };
   });
 
@@ -37,7 +37,7 @@ export const startCheckout = createServerFn({ method: "POST" })
     const origin = issuerFromRequest(getRequest());
     const reference = `EGR-${crypto.randomUUID().replace(/-/g, "").slice(0, 20).toUpperCase()}`;
     const { error: insertError } = await db.from("payment_transactions").insert({
-      user_id: context.userId, plan_id: plan.id, merchant_reference: reference, amount: plan.price, currency: plan.currency,
+      user_id: context.userId, plan_id: plan.id, merchant_reference: reference, amount: plan.price, currency: plan.currency, environment: (await import("./pesapal.server")).pesapalEnv(),
     });
     if (insertError) throw new Error("Could not create your payment.");
     const order = await submitOrder({

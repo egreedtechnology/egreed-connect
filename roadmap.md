@@ -1,10 +1,11 @@
 # EGREED Identity roadmap
 
 ## Security hardening
+- [x] Reconcile the six selected scan findings against current server guards, live invitation/profile/API-key policies, 11 regression tests, and a signed-in developer-access browser check.
 - [x] Close secret disclosure, MFA bypass, unsafe redirects, invitation escalation, and disabled-app token access.
 - [x] Restrict webhook destinations and add bounded API requests with security headers.
 - [x] Verify 21 regression tests, signed-in browser protections, applied database rules, and build checks.
-- [ ] Finish live database authorization regression tests, Pesapal notification caller verification, and security finding reconciliation (paused: workspace credits exhausted).
+- [ ] Finish live database authorization regression tests and Pesapal notification caller verification (outside the selected security-finding request).
 - [ ] Approve webhook destinations (waiting for exact website addresses from the owner).
 
 ## Current request

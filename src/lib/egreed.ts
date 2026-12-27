@@ -68,13 +68,13 @@ export const API_SCOPE_DETAILS: Record<
 > = {
   "identity:read": {
     label: "Read identity",
-    description: "Profile, email and verification status of the key owner.",
+    description: "Profile, email, phone and verification status of the key owner (not your customers).",
     endpoints: ["GET /api/public/v1/me"],
     risk: "low",
   },
   "identity:write": {
     label: "Update identity",
-    description: "Update display name, job title, locale and timezone.",
+    description: "Update names, username, profile picture, phone, job title, locale and timezone.",
     endpoints: ["PATCH /api/public/v1/me"],
     risk: "medium",
   },
@@ -140,6 +140,7 @@ export const OAUTH_SCOPES = [
   "phone",
   "offline_access",
   "organizations:read",
+  "billing:read",
 ] as const;
 
 export type OAuthScope = (typeof OAUTH_SCOPES)[number];
@@ -151,6 +152,7 @@ export const OAUTH_SCOPE_DESCRIPTIONS: Record<OAuthScope, string> = {
   phone: "Phone number and verification status",
   offline_access: "Refresh tokens so the app stays signed in",
   "organizations:read": "Organization memberships and roles",
+  "billing:read": "Active EGREED product subscriptions, plans and expiry dates",
 };
 
 export function isApiScope(value: string): value is ApiScope {

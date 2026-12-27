@@ -16,3 +16,9 @@
 
 ## Other open work
 - [ ] Organization-level integration logs.
+
+## Shared account information
+- [x] Extend permission-filtered account claims and active subscription sharing.
+- [x] Complete custom-form account responses and validated profile updates.
+- [x] Update consent labels and integration documentation; verify 31 regression tests, discovery, documentation, and unauthenticated account API protection.
+- [ ] Verify a connected EGREED product end-to-end (waiting for its integration configuration and fresh user consent for the new scope).

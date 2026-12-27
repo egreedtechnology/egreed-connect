@@ -32,8 +32,9 @@ const ENDPOINTS = [
 ] as const;
 
 const REST_ENDPOINTS = [
-  ["GET", "/api/public/v1/me", "identity:read or profile", "Profile, email and verification status"],
-  ["PATCH", "/api/public/v1/me", "identity:write", "Update name, job title, locale and timezone"],
+  ["GET", "/api/public/v1/me", "identity:read or profile", "Permission-filtered account profile and available subscriptions"],
+  ["PATCH", "/api/public/v1/me", "identity:write", "Update names, username, HTTPS picture URL, international phone, job title, locale and timezone"],
+  ["GET", "/api/public/v1/users/:id/entitlements", "billing:read", "Active product plans for the token's user; administrator-owned keys only for other users"],
   ["GET", "/api/public/v1/organizations", "organizations:read", "Memberships and roles for RBAC"],
   ["GET", "/api/public/v1/sessions", "sessions:read", "Known devices and trust state"],
   ["DELETE", "/api/public/v1/sessions?device_id=", "sessions:revoke", "Remove trust from a device"],
@@ -114,6 +115,24 @@ function DocsPage() {
                 <p className="mt-1 font-mono text-xs text-muted-foreground">scope: {scope}</p>
               </li>
             ))}
+          </ul>
+        </section>
+
+        <section className="mt-14">
+          <h2 className="font-display text-2xl font-semibold">Shared EGREED account information</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            EGREED AI and other products should use the signed-in person's OAuth access token.
+            Request openid profile email phone billing:read for the complete account view, with user approval.
+            Existing applications must enable the new permission and obtain fresh consent.
+            API keys read the key owner's account, not the customer currently using your app.
+          </p>
+          <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
+            <li>profile: name, nickname, preferred_username, picture, given_name, family_name, job_title, locale, zoneinfo, created_at and updated_at.</li>
+            <li>email: email and email_verified. phone: phone_number and phone_number_verified.</li>
+            <li>billing:read: subscriptions containing product, tier, plan and expires_at. An empty list means no active, unexpired subscription.</li>
+            <li>Missing stored values are null; first and last names are never guessed from a full name. Account details are user-provided, not proof of legal identity.</li>
+            <li>Custom-form sign-in returns the shared fields in user. Include scopes: ["phone", "billing:read"] in the JSON request to request optional fields; subscription access also requires billing:read on the business key. Sign-up accepts full_name, nickname, username, picture (HTTPS URL), phone (international format), given_name and family_name, and returns submitted details until the account is confirmed and signed in.</li>
+            <li>Read userinfo or /v1/me again for current details and subscription checks; an ID token is a sign-in snapshot, not a permanent subscription authorization.</li>
           </ul>
         </section>
 

@@ -13,6 +13,7 @@
  */
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { exactRedirectAllowed, activeTokenAllowed } from "./security-rules";
+import { accountClaims, headlessKeyAllows } from "./account-claims";
 
 export const ACCESS_TOKEN_TTL_SECONDS = 3600;
 export const REFRESH_TOKEN_TTL_SECONDS = 60 * 60 * 24 * 30;
@@ -414,37 +415,22 @@ export async function userinfoClaims(
   scopes: string[],
 ): Promise<Record<string, unknown>> {
   const db = await admin();
-  const [{ data: profile }, { data: authUser }] = await Promise.all([
+  const [{ data: profile, error: profileError }, { data: authUser, error: userError }] = await Promise.all([
     db
       .from("profiles")
-      .select("username, display_name, full_name, avatar_url, phone, job_title, locale, timezone, updated_at")
+      .select("username, display_name, full_name, avatar_url, phone, job_title, locale, timezone, updated_at, created_at")
       .eq("id", userId)
       .maybeSingle(),
     db.auth.admin.getUserById(userId),
   ]);
 
-  const claims: Record<string, unknown> = { sub: userId };
-
-  if (scopes.includes("profile")) {
-    Object.assign(claims, {
-      name: profile?.full_name ?? profile?.display_name ?? null,
-      preferred_username: profile?.username ?? profile?.display_name ?? null,
-      nickname: profile?.display_name ?? null,
-      picture: profile?.avatar_url ?? null,
-      locale: profile?.locale ?? "en",
-      zoneinfo: profile?.timezone ?? "UTC",
-      updated_at: profile?.updated_at ? Math.floor(new Date(profile.updated_at).getTime() / 1000) : null,
-      job_title: profile?.job_title ?? null,
-    });
+  if (profileError || userError || !authUser?.user) throw new Error("Account information is temporarily unavailable.");
+  let subscriptions: { product: string; tier: string | null; plan: string | null; expires_at: string }[] = [];
+  if (scopes.includes("billing:read")) {
+    const { entitlementsFor } = await import("./billing.server");
+    subscriptions = await entitlementsFor(userId);
   }
-  if (scopes.includes("email")) {
-    claims["email"] = authUser?.user?.email ?? null;
-    claims["email_verified"] = Boolean(authUser?.user?.email_confirmed_at);
-  }
-  if (scopes.includes("phone")) {
-    claims["phone_number"] = profile?.phone ?? authUser?.user?.phone ?? null;
-    claims["phone_number_verified"] = Boolean(authUser?.user?.phone_confirmed_at);
-  }
+  const claims = accountClaims(userId, scopes, profile, authUser.user, subscriptions);
   if (scopes.includes("organizations:read")) {
     const { data: memberships } = await db
       .from("organization_members")
@@ -473,7 +459,12 @@ export async function authenticateBearer(request: Request): Promise<TokenIdentit
     .eq("access_token_hash", sha256hex(token))
     .maybeSingle();
   if (!data || data.revoked_at) return null;
-  const client = await findClient(data.client_id);
+  let client: { is_active: boolean } | null;
+  if (data.client_id.startsWith("apikey:")) {
+    const { data: key } = await db.from("api_keys").select("revoked_at, expires_at, scopes")
+      .eq("id", data.client_id.slice(7)).maybeSingle();
+    client = { is_active: headlessKeyAllows(key, data.scopes ?? []) };
+  } else client = await findClient(data.client_id);
   if (!activeTokenAllowed(data, client)) return null;
 
   await db

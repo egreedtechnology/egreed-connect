@@ -33,9 +33,10 @@ export async function verifyAndApply(orderTrackingId: string) {
 
 export async function entitlementsFor(userId: string) {
   const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
-  const { data } = await db.from("subscriptions")
+  const { data, error } = await db.from("subscriptions")
     .select("product, status, valid_until, product_plans(tier, name)")
     .eq("user_id", userId).eq("status", "active").gt("valid_until", new Date().toISOString());
+  if (error) throw new Error("Subscriptions are temporarily unavailable.");
   return (data ?? []).map((s) => ({
     product: s.product, tier: s.product_plans?.tier ?? null, plan: s.product_plans?.name ?? null, expires_at: s.valid_until,
   }));

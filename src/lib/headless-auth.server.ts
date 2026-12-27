@@ -7,8 +7,7 @@
 import { z } from "zod";
 import { createClient } from "@supabase/supabase-js";
 import * as oauth from "./oauth.server";
-
-const TOKEN_SCOPES = ["openid", "profile", "email", "offline_access", "identity:read"];
+import { headlessAccountScopes, definedProfileFields } from "./account-claims";
 
 async function admin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -63,12 +62,22 @@ const signupSchema = z.object({
   email: z.string().trim().toLowerCase().email().max(255),
   password: z.string().min(10).max(128),
   full_name: z.string().trim().max(120).optional(),
+  nickname: z.string().trim().max(120).optional(),
+  username: z.string().trim().regex(/^[a-zA-Z0-9_.-]{3,40}$/).optional(),
+  phone: z.string().trim().regex(/^\+[1-9]\d{7,14}$/).optional(),
+  picture: z.string().url().max(2048).refine((v) => {
+    const url = new URL(v);
+    return url.protocol === "https:" && !url.username && !url.password;
+  }).optional(),
+  given_name: z.string().trim().max(120).optional(),
+  family_name: z.string().trim().max(120).optional(),
   metadata: metadataSchema.optional(),
 });
 
 const signinSchema = z.object({
   email: z.string().trim().toLowerCase().email().max(255),
   password: z.string().min(1).max(128),
+  scopes: z.array(z.enum(["phone", "billing:read"])).max(2).optional(),
 });
 
 async function requireKey(request: Request, scope: string) {
@@ -104,7 +113,7 @@ export async function handleHeadlessSignup(request: Request): Promise<Response> 
   if (!parsed.success) {
     return oauth.oauthError("invalid_request", parsed.error.issues[0]?.message ?? "Invalid body.");
   }
-  const { email, password, full_name, metadata } = parsed.data;
+  const { email, password, full_name, nickname, username, phone, picture, given_name, family_name, metadata } = parsed.data;
   if (!(await allowAttempt("signup", request, email))) {
     return oauth.oauthError("slow_down", "Too many attempts. Try again in 15 minutes.", 429);
   }
@@ -112,7 +121,7 @@ export async function handleHeadlessSignup(request: Request): Promise<Response> 
   const { data, error } = await publicClient().auth.signUp({
     email,
     password,
-    options: full_name ? { data: { full_name } } : {},
+    options: { data: { full_name, display_name: nickname, username, given_name, family_name } },
   });
   // Generic reply so the endpoint can't be used to find out who has an account.
   if (error || !data.user) {
@@ -127,6 +136,13 @@ export async function handleHeadlessSignup(request: Request): Promise<Response> 
     return oauth.oauthError("signup_failed", "Could not create this account.", 400);
   }
 
+  // Never read or overwrite an existing account when signup conceals a duplicate.
+  if (!data.user.identities?.length) return oauth.oauthError("signup_failed", "Could not create this account.", 400);
+  const profile = definedProfileFields({ full_name, display_name: nickname, username, phone, avatar_url: picture });
+  if (Object.keys(profile).length) {
+    const { error: profileError } = await (await admin()).from("profiles").update(profile).eq("id", data.user.id);
+    if (profileError) return oauth.oauthError("server_error", "Account created, but profile details could not be saved. Sign in to complete your profile.", 500);
+  }
   const stored = await linkUser(auth.principal.subjectId, data.user.id, metadata);
   await oauth.logIntegrationEvent({
     request,
@@ -137,7 +153,10 @@ export async function handleHeadlessSignup(request: Request): Promise<Response> 
   });
   return oauth.jsonResponse(
     {
-      user: { id: data.user.id, email, full_name: full_name ?? null, metadata: stored },
+      user: { id: data.user.id, email, full_name: full_name ?? null, nickname: nickname ?? null,
+        preferred_username: username ?? null, picture: picture ?? null, phone_number: phone ?? null,
+        given_name: given_name ?? null, family_name: family_name ?? null,
+        email_verified: Boolean(data.user.email_confirmed_at), phone_number_verified: false, metadata: stored },
       email_confirmation_required: !data.session,
     },
     201,
@@ -149,7 +168,9 @@ export async function handleHeadlessSignin(request: Request): Promise<Response> 
   if (auth.error) return auth.error;
   const parsed = signinSchema.safeParse(await readJson(request));
   if (!parsed.success) return oauth.oauthError("invalid_request", "email and password are required.");
-  const { email, password } = parsed.data;
+  const { email, password, scopes: requested = [] } = parsed.data;
+  if (requested.includes("billing:read") && !auth.principal.scopes.includes("billing:read"))
+    return oauth.oauthError("insufficient_scope", "Your business key needs billing:read for subscriptions.", 403);
   if (!(await allowAttempt("signin", request, email))) {
     return oauth.oauthError("slow_down", "Too many attempts. Try again in 15 minutes.", 429);
   }
@@ -190,10 +211,12 @@ export async function handleHeadlessSignin(request: Request): Promise<Response> 
   }
 
   const stored = await linkUser(auth.principal.subjectId, userId);
+  const scopes = headlessAccountScopes(requested, auth.principal.scopes);
+  const identity = await oauth.userinfoClaims(userId, scopes);
   const tokens = await oauth.issueTokens({
     clientId: `apikey:${auth.principal.keyId}`,
     userId,
-    scopes: TOKEN_SCOPES,
+    scopes,
     grantType: "password_headless",
     issuer: oauth.issuerFromRequest(request),
     includeIdToken: false,
@@ -208,9 +231,10 @@ export async function handleHeadlessSignin(request: Request): Promise<Response> 
   return oauth.jsonResponse({
     ...tokens,
     user: {
+      ...identity,
       id: userId,
       email: data.user.email,
-      full_name: (data.user.user_metadata?.["full_name"] as string | undefined) ?? null,
+      full_name: identity["name"] ?? null,
       metadata: stored,
     },
   });

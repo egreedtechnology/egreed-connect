@@ -25,6 +25,7 @@ const SCOPE_LABELS: Record<string, string> = {
   phone: "Your phone number",
   offline_access: "Stay connected while you are away",
   "organizations:read": "The organizations you belong to and your role",
+  "billing:read": "Your active EGREED subscriptions, plans and expiry dates",
   "identity:read": "Read your identity data",
   "identity:write": "Update your identity data",
 };

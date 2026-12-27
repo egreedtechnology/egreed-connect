@@ -6,6 +6,7 @@
  * external EGREED system hits over HTTP.
  */
 import * as oauth from "./oauth.server";
+import { accountPatchSchema, definedProfileFields } from "./account-claims";
 
 async function admin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -315,8 +316,8 @@ export async function handleMeGet(request: Request): Promise<Response> {
   // OAuth tokens only reveal what the user consented to; API keys act as owner.
   const claimScopes =
     principal.kind === "api_key"
-      ? ["profile", "email", ...principal.scopes]
-      : [...new Set([...principal.scopes, "profile"])];
+      ? ["profile", "email", "phone", ...principal.scopes]
+      : principal.scopes;
 
   const claims = await oauth.userinfoClaims(principal.subjectId!, claimScopes);
   return oauth.jsonResponse({ ...principalMeta(principal), identity: claims });
@@ -330,25 +331,16 @@ export async function handleMePatch(request: Request): Promise<Response> {
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body) return oauth.oauthError("invalid_request", "A JSON body is required.");
 
-  const allowed = ["display_name", "full_name", "job_title", "locale", "timezone"] as const;
-  const patch: Partial<Record<(typeof allowed)[number], string>> = {};
-  for (const key of allowed) {
-    const value = body[key];
-    if (value === undefined) continue;
-    if (typeof value !== "string" || value.length > 120) {
-      return oauth.oauthError("invalid_request", `${key} must be a string of at most 120 characters.`);
-    }
-    patch[key] = value.trim();
-  }
-  if (Object.keys(patch).length === 0) {
-    return oauth.oauthError("invalid_request", `Provide at least one of: ${allowed.join(", ")}.`);
-  }
+  const parsed = accountPatchSchema.safeParse(body);
+  if (!parsed.success) return oauth.oauthError("invalid_request", parsed.error.issues[0]?.message ?? "Invalid profile update.");
+  const patch = definedProfileFields(parsed.data);
 
   const supabaseAdmin = await admin();
   const { error } = await supabaseAdmin.from("profiles").update(patch).eq("id", principal.subjectId!);
   if (error) return oauth.oauthError("server_error", "Could not update the profile.", 500);
 
-  const claims = await oauth.userinfoClaims(principal.subjectId!, ["profile"]);
+  const claims = await oauth.userinfoClaims(principal.subjectId!, principal.kind === "api_key"
+    ? ["profile", "email", "phone", ...principal.scopes] : principal.scopes);
   return oauth.jsonResponse({ ...principalMeta(principal), updated: Object.keys(patch), identity: claims });
 }
 

@@ -19,3 +19,5 @@
 - OAuth redirects require exact registered safe URLs, token consumption uses conditional atomic claims, and every bearer check rejects disabled clients.
 - Enrolled authenticators require verified assurance in server guards and restrictive account policies; organization creation and invitation acceptance use atomic database functions.
 - Webhook destinations require exact operator-approved HTTPS hosts in WEBHOOK_ALLOWED_HOSTS at creation and every delivery; no redirects or private network destinations.
+
+- External-app popup sign-in uses an origin-, source-, state- and exact-callback-checked public script; only verified consent results are posted to the registered origin, with server-owned PKCE/state and redirect fallback — why: no password or private credential crosses into the calling app.

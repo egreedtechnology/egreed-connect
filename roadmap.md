@@ -22,3 +22,9 @@
 - [x] Complete custom-form account responses and validated profile updates.
 - [x] Update consent labels and integration documentation; verify 31 regression tests, discovery, documentation, and unauthenticated account API protection.
 - [ ] Verify a connected EGREED product end-to-end (waiting for its integration configuration and fresh user consent for the new scope).
+
+## External app sign-in polish
+- [ ] Add secure popup handoff and public integration script with redirect fallback.
+- [ ] Refine hosted sign-in, consent and email-confirmation screens and integration documentation.
+- [ ] Verify popup security rules and desktop/mobile browser behavior.
+- [ ] Right-side account prompt (waiting for whether it is limited to EGREED apps or all registered apps; not part of this initial popup release).

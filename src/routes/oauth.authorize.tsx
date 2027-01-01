@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, Check, Loader2, ShieldCheck } from "lucide-react";
 
+import { popupResult } from "@/lib/popup-auth";
 import { EgreedLogo } from "@/components/brand/EgreedLogo";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -41,6 +42,7 @@ type Search = {
   code_challenge_method?: "S256" | "plain" | undefined;
   /** OIDC `prompt=create` or `screen_hint=signup` opens the sign-up form. */
   signup?: boolean | undefined;
+  display?: "popup" | undefined;
 };
 
 function str(value: unknown): string | undefined {
@@ -51,6 +53,7 @@ export const Route = createFileRoute("/oauth/authorize")({
   // The consent decision depends on the browser session, so render client-side.
   ssr: false,
   validateSearch: (search: Record<string, unknown>): Search => ({
+    display: search["display"] === "popup" ? "popup" : undefined,
     client_id: str(search["client_id"]),
     redirect_uri: str(search["redirect_uri"]),
     response_type: str(search["response_type"]) ?? "code",
@@ -88,6 +91,8 @@ function AuthorizePage() {
 
   const [request, setRequest] = useState<AuthorizationRequest | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [completed, setCompleted] = useState(false);
+  const [returnTo, setReturnTo] = useState<string | null>(null);
   const [email, setEmail] = useState<string | null>(null);
   const [pending, setPending] = useState<"approve" | "deny" | null>(null);
 
@@ -103,6 +108,18 @@ function AuthorizePage() {
       ? { code_challenge_method: search.code_challenge_method }
       : {}),
   };
+
+  const finish = useCallback((redirectTo: string) => {
+    if (search.display === "popup" && window.opener && !window.opener.closed) {
+      const result = popupResult(redirectTo);
+      window.opener.postMessage(result.message, result.origin);
+      setReturnTo(redirectTo);
+      setCompleted(true);
+      window.close();
+      return;
+    }
+    window.location.replace(redirectTo);
+  }, [search.display]);
 
   const load = useCallback(async () => {
     if (!search.client_id || !search.redirect_uri) {
@@ -123,7 +140,7 @@ function AuthorizePage() {
       // Already signed in on this device and previously approved: continue silently.
       if (described.previouslyApproved) {
         const { redirectTo } = await approve({ data: params });
-        window.location.replace(redirectTo);
+        finish(redirectTo);
         return;
       }
       setRequest(described);
@@ -131,7 +148,7 @@ function AuthorizePage() {
       setError(cause instanceof Error ? cause.message : "This request could not be validated.");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search.client_id, search.redirect_uri]);
+  }, [search.client_id, search.redirect_uri, finish]);
 
   useEffect(() => {
     void load();
@@ -141,7 +158,7 @@ function AuthorizePage() {
     setPending("approve");
     try {
       const { redirectTo } = await approve({ data: params });
-      window.location.replace(redirectTo);
+      finish(redirectTo);
     } catch (cause) {
       setPending(null);
       setError(cause instanceof Error ? cause.message : "Authorization failed.");
@@ -158,7 +175,7 @@ function AuthorizePage() {
           ...(search.state ? { state: search.state } : {}),
         },
       });
-      window.location.replace(redirectTo);
+      finish(redirectTo);
     } catch (cause) {
       setPending(null);
       setError(cause instanceof Error ? cause.message : "Could not cancel the request.");
@@ -166,7 +183,7 @@ function AuthorizePage() {
   }
 
   return (
-    <div className="bg-hero relative flex min-h-screen items-center justify-center px-4 py-14">
+    <div className={`relative flex min-h-screen items-center justify-center px-4 ${search.display === "popup" ? "bg-background py-6" : "bg-hero py-14"}`}>
       <div className="bg-grid absolute inset-0 opacity-30" aria-hidden />
       <div className="relative w-full max-w-md">
         <div className="mb-8 text-center">
@@ -176,7 +193,14 @@ function AuthorizePage() {
         </div>
 
         <div className="surface-panel p-6 sm:p-8">
-          {error ? (
+          {completed ? (
+            <div className="text-center" role="status">
+              <ShieldCheck className="mx-auto size-8 text-primary" aria-hidden />
+              <h1 className="mt-4 font-display text-xl font-semibold">Returning to your app</h1>
+              <p className="mt-2 text-sm text-muted-foreground">Your request is complete. You can close this window.</p>
+              <Button className="mt-6 w-full" onClick={() => { if (returnTo) window.location.replace(returnTo); }}>Continue to app</Button>
+            </div>
+          ) : error ? (
             <div className="text-center">
               <AlertTriangle className="mx-auto size-6 text-destructive" aria-hidden />
               <h1 className="mt-4 font-display text-xl font-semibold">Request not allowed</h1>
@@ -195,11 +219,10 @@ function AuthorizePage() {
             <>
               <ShieldCheck className="size-6 text-primary" aria-hidden />
               <h1 className="mt-4 font-display text-xl font-semibold">
-                Connect {request.client.name} to your EGREED ID
+                Continue to {request.client.name}
               </h1>
               <p className="mt-2 text-sm text-muted-foreground">
-                {request.client.name} will be able to use this app as you
-                {email ? ` (${email})` : ""}.
+                Signed in{email ? ` as ${email}` : " with your EGREED ID"}. Review the information you want to share.
               </p>
               {request.client.description && (
                 <p className="mt-2 text-sm text-muted-foreground">{request.client.description}</p>
@@ -216,13 +239,12 @@ function AuthorizePage() {
                 ))}
               </ul>
 
-              <dl className="mt-6 space-y-1 border-t border-border pt-4 font-mono text-xs text-muted-foreground">
-                <div className="break-all">redirect_uri: {request.redirectUri}</div>
-                <div>scope: {request.scopes.join(" ")}</div>
-              </dl>
+              <div className="mt-6 border-t border-border pt-4 text-xs text-muted-foreground">
+                Returning to <span className="break-all text-foreground">{new URL(request.redirectUri).hostname}</span>
+              </div>
 
               <p className="mt-4 text-xs text-muted-foreground">
-                This does not bypass EGREED permissions or organization policies.
+                Your password is never shared with this app. You can remove its access in your EGREED account.
               </p>
 
               <div className="mt-6 grid gap-3 sm:grid-cols-2">

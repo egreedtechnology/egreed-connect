@@ -47,6 +47,7 @@ import { Route as ApiPublicOauthOpenidConfigurationRouteImport } from './routes/
 import { Route as ApiPublicOauthRevokeRouteImport } from './routes/api/public/oauth/revoke'
 import { Route as ApiPublicOauthTokenRouteImport } from './routes/api/public/oauth/token'
 import { Route as ApiPublicOauthUserinfoRouteImport } from './routes/api/public/oauth/userinfo'
+import { Route as ApiPublicSdkEgreedDotjsRouteImport } from './routes/api/public/sdk/egreed[.]js'
 import { Route as ApiPublicV1AuditRouteImport } from './routes/api/public/v1/audit'
 import { Route as ApiPublicV1MeRouteImport } from './routes/api/public/v1/me'
 import { Route as ApiPublicV1OrganizationsRouteImport } from './routes/api/public/v1/organizations'
@@ -270,6 +271,11 @@ const ApiPublicOauthUserinfoRoute = ApiPublicOauthUserinfoRouteImport.update({
   path: '/api/public/oauth/userinfo',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicSdkEgreedDotjsRoute = ApiPublicSdkEgreedDotjsRouteImport.update({
+  id: '/api/public/sdk/egreed.js',
+  path: '/api/public/sdk/egreed.js',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicV1AuditRoute = ApiPublicV1AuditRouteImport.update({
   id: '/api/public/v1/audit',
   path: '/api/public/v1/audit',
@@ -357,6 +363,7 @@ export interface FileRoutesByFullPath {
   '/api/public/oauth/revoke': typeof ApiPublicOauthRevokeRoute
   '/api/public/oauth/token': typeof ApiPublicOauthTokenRoute
   '/api/public/oauth/userinfo': typeof ApiPublicOauthUserinfoRoute
+  '/api/public/sdk/egreed.js': typeof ApiPublicSdkEgreedDotjsRoute
   '/api/public/v1/audit': typeof ApiPublicV1AuditRoute
   '/api/public/v1/me': typeof ApiPublicV1MeRoute
   '/api/public/v1/organizations': typeof ApiPublicV1OrganizationsRoute
@@ -402,6 +409,7 @@ export interface FileRoutesByTo {
   '/api/public/oauth/revoke': typeof ApiPublicOauthRevokeRoute
   '/api/public/oauth/token': typeof ApiPublicOauthTokenRoute
   '/api/public/oauth/userinfo': typeof ApiPublicOauthUserinfoRoute
+  '/api/public/sdk/egreed.js': typeof ApiPublicSdkEgreedDotjsRoute
   '/api/public/v1/audit': typeof ApiPublicV1AuditRoute
   '/api/public/v1/me': typeof ApiPublicV1MeRoute
   '/api/public/v1/organizations': typeof ApiPublicV1OrganizationsRoute
@@ -452,6 +460,7 @@ export interface FileRoutesById {
   '/api/public/oauth/revoke': typeof ApiPublicOauthRevokeRoute
   '/api/public/oauth/token': typeof ApiPublicOauthTokenRoute
   '/api/public/oauth/userinfo': typeof ApiPublicOauthUserinfoRoute
+  '/api/public/sdk/egreed.js': typeof ApiPublicSdkEgreedDotjsRoute
   '/api/public/v1/audit': typeof ApiPublicV1AuditRoute
   '/api/public/v1/me': typeof ApiPublicV1MeRoute
   '/api/public/v1/organizations': typeof ApiPublicV1OrganizationsRoute
@@ -502,6 +511,7 @@ export interface FileRouteTypes {
     | '/api/public/oauth/revoke'
     | '/api/public/oauth/token'
     | '/api/public/oauth/userinfo'
+    | '/api/public/sdk/egreed.js'
     | '/api/public/v1/audit'
     | '/api/public/v1/me'
     | '/api/public/v1/organizations'
@@ -547,6 +557,7 @@ export interface FileRouteTypes {
     | '/api/public/oauth/revoke'
     | '/api/public/oauth/token'
     | '/api/public/oauth/userinfo'
+    | '/api/public/sdk/egreed.js'
     | '/api/public/v1/audit'
     | '/api/public/v1/me'
     | '/api/public/v1/organizations'
@@ -596,6 +607,7 @@ export interface FileRouteTypes {
     | '/api/public/oauth/revoke'
     | '/api/public/oauth/token'
     | '/api/public/oauth/userinfo'
+    | '/api/public/sdk/egreed.js'
     | '/api/public/v1/audit'
     | '/api/public/v1/me'
     | '/api/public/v1/organizations'
@@ -624,6 +636,7 @@ export interface RootRouteChildren {
   ApiPublicOauthRevokeRoute: typeof ApiPublicOauthRevokeRoute
   ApiPublicOauthTokenRoute: typeof ApiPublicOauthTokenRoute
   ApiPublicOauthUserinfoRoute: typeof ApiPublicOauthUserinfoRoute
+  ApiPublicSdkEgreedDotjsRoute: typeof ApiPublicSdkEgreedDotjsRoute
   ApiPublicV1AuditRoute: typeof ApiPublicV1AuditRoute
   ApiPublicV1MeRoute: typeof ApiPublicV1MeRoute
   ApiPublicV1OrganizationsRoute: typeof ApiPublicV1OrganizationsRoute
@@ -903,6 +916,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicOauthUserinfoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/sdk/egreed.js': {
+      id: '/api/public/sdk/egreed.js'
+      path: '/api/public/sdk/egreed.js'
+      fullPath: '/api/public/sdk/egreed.js'
+      preLoaderRoute: typeof ApiPublicSdkEgreedDotjsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/v1/audit': {
       id: '/api/public/v1/audit'
       path: '/api/public/v1/audit'
@@ -1074,6 +1094,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicOauthRevokeRoute: ApiPublicOauthRevokeRoute,
   ApiPublicOauthTokenRoute: ApiPublicOauthTokenRoute,
   ApiPublicOauthUserinfoRoute: ApiPublicOauthUserinfoRoute,
+  ApiPublicSdkEgreedDotjsRoute: ApiPublicSdkEgreedDotjsRoute,
   ApiPublicV1AuditRoute: ApiPublicV1AuditRoute,
   ApiPublicV1MeRoute: ApiPublicV1MeRoute,
   ApiPublicV1OrganizationsRoute: ApiPublicV1OrganizationsRoute,

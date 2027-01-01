@@ -49,6 +49,32 @@ function DocsPage() {
         <h1 className="font-display text-4xl font-semibold tracking-tight">Documentation</h1>
         <p className="mt-4 text-muted-foreground">{DESCRIPTION}</p>
 
+        <section className="surface-panel mt-10 p-6">
+          <h2 className="font-display text-2xl font-semibold">Popup sign-in for your app</h2>
+          <p className="mt-3 text-sm text-muted-foreground">Keep users in your app while they sign in in a focused EGREED ID window. If popups are blocked, sign-in uses a full-page redirect instead.</p>
+          <ol className="mt-4 list-decimal space-y-3 pl-5 text-sm text-muted-foreground">
+            <li>Register your exact callback URL in Developer → Applications. Use an HTTPS callback on your app’s own origin (localhost HTTP is supported for testing), with no code, state or error query parameters.</li>
+            <li>Your server creates a fresh random state, nonce and PKCE S256 challenge for each attempt. Keep the verifier and state in your server-side session. Return the complete authorization URL to your page.</li>
+            <li>Load the script from your actual EGREED ID issuer and call signIn directly from a user click. Never put an API key or client secret in the page.</li>
+            <li>Your callback must validate and consume state, handle cancellation, then exchange the code on your server using the original redirect URI and verifier. Verify the ID token’s signature, issuer, audience, expiry and nonce before creating your app session.</li>
+          </ol>
+          <pre className="mt-5 overflow-x-auto rounded-lg bg-muted p-4 font-mono text-xs">{`<!-- Replace ISSUER with the actual deployed EGREED ID origin. -->
+<script src="ISSUER/api/public/sdk/egreed.js"></script>
+<button id="egreed-signin">Continue with EGREED</button>
+<script>
+// Fetch a fresh server-generated URL before enabling the button.
+// authorizationUrl contains client_id, redirect_uri, response_type=code,
+// scope, state, nonce, code_challenge and code_challenge_method=S256.
+document.getElementById('egreed-signin').onclick = () => {
+  EgreedID.signIn({ authorizationUrl }).catch(error => {
+    // Show a retry message in your app; no sign-in session was created.
+    console.error(error.message);
+  });
+};
+</script>`}</pre>
+          <p className="mt-4 text-xs text-muted-foreground">The script verifies the issuer origin, popup window, state and exact callback before returning. Account detection on a third-party page is not included; no account data is exposed before approval. Email verification, passkeys and authenticator checks remain on EGREED ID.</p>
+        </section>
+
         <section className="mt-14">
           <h2 className="font-display text-2xl font-semibold">Platform surfaces</h2>
           <ul className="mt-5 divide-y divide-border">

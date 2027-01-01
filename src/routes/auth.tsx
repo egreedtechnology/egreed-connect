@@ -14,6 +14,7 @@ import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { registerSession } from "@/lib/identity.functions";
+import { authorizationNext } from "@/lib/popup-auth";
 import { EGREED } from "@/lib/egreed";
 
 const TITLE = "Sign in — EGREED Identity";
@@ -24,18 +25,14 @@ const DESCRIPTION =
  * External apps may only send users back to the consent screen; they can never
  * steer a sign-in into the account dashboard or developer console.
  */
-function safeNext(value: unknown): string | undefined {
-  if (typeof value !== "string") return undefined;
-  if (!value.startsWith("/oauth/authorize?") || value.includes("//")) return undefined;
-  return value;
-}
+
 
 export const Route = createFileRoute("/auth")({
   // Session state lives in browser storage, so render this screen client-side
   // only — SSR would emit markup that never matches the hydrated result.
   ssr: false,
   validateSearch: (search: Record<string, unknown>): { next?: string; mode?: "signup" } => {
-    const next = safeNext(search["next"]);
+    const next = authorizationNext(search["next"]);
     const mode = search["mode"] === "signup" ? ("signup" as const) : undefined;
     return { ...(next ? { next } : {}), ...(mode ? { mode } : {}) };
   },
@@ -55,12 +52,15 @@ export const Route = createFileRoute("/auth")({
 function AuthPage() {
   const navigate = useNavigate();
   const { next, mode: initialMode } = Route.useSearch();
+  const popupMode = next ? new URL(next, "https://identity.invalid").searchParams.get("display") === "popup" : false;
   const register = useServerFn(registerSession);
   const [pending, setPending] = useState<string | null>(null);
   const [mode, setMode] = useState<string>(initialMode ?? "signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
+  const [resendAt, setResendAt] = useState(0);
+  const [resendReady, setResendReady] = useState(true);
   const [emailSent, setEmailSent] = useState(false);
   const [mfaPending, setMfaPending] = useState(false);
   const getPasskeyOptions = useServerFn(passkeyLoginOptions);
@@ -145,7 +145,7 @@ function AuthPage() {
       options: {
         emailRedirectTo: next
           ? `${window.location.origin}/auth?next=${encodeURIComponent(next)}`
-          : window.location.origin,
+          : `${window.location.origin}/auth`,
         data: { display_name: displayName },
       },
     });
@@ -155,11 +155,33 @@ function AuthPage() {
       return;
     }
     if (!data.session) {
+      setResendAt(Date.now() + 60_000);
       setEmailSent(true);
       return;
     }
     toast.success("Your EGREED ID is ready");
     await afterAuth("signup");
+  }
+
+  useEffect(() => {
+    if (!resendAt) return;
+    setResendReady(false);
+    const timer = setTimeout(() => setResendReady(true), Math.max(0, resendAt - Date.now()));
+    return () => clearTimeout(timer);
+  }, [resendAt]);
+
+  async function resendConfirmation() {
+    if (!resendReady || pending) return;
+    setPending("resend");
+    setResendAt(Date.now() + 60_000);
+    try {
+      const { error } = await supabase.auth.resend({ type: "signup", email, options: {
+        emailRedirectTo: next ? `${window.location.origin}/auth?next=${encodeURIComponent(next)}` : `${window.location.origin}/auth`,
+      } });
+      if (error) throw error;
+      toast.success("Confirmation email requested. Check your inbox and spam folder.");
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Could not resend. Please try again later."); }
+    finally { setPending(null); }
   }
 
   async function handleRecovery(event: React.FormEvent) {
@@ -179,7 +201,7 @@ function AuthPage() {
   }
 
   return (
-    <div className="bg-hero relative flex min-h-screen items-center justify-center px-4 py-14">
+    <div className={`relative flex min-h-screen items-center justify-center px-4 ${popupMode ? "bg-background py-6" : "bg-hero py-14"}`}>
       <div className="bg-grid absolute inset-0 opacity-30" aria-hidden />
       <div className="relative w-full max-w-md">
         <div className="mb-8 text-center">
@@ -190,6 +212,10 @@ function AuthPage() {
         </div>
 
         <div className="surface-panel p-6 sm:p-8">
+          {!emailSent && !mfaPending && <div className="mb-6">
+            <h1 className="font-display text-2xl font-semibold">{mode === "signup" ? "One account. Every EGREED product." : mode === "recovery" ? "Recover your EGREED ID" : "Welcome to EGREED ID"}</h1>
+            <p className="mt-2 text-sm text-muted-foreground">{next ? "Sign in securely to continue to your app. Your password stays with EGREED ID." : "Your secure connection to the EGREED ecosystem."}</p>
+          </div>}
           {mfaPending ? (
             <MfaChallenge
               onVerified={goNext}
@@ -201,13 +227,21 @@ function AuthPage() {
           ) : emailSent ? (
             <div className="text-center">
               <ShieldCheck className="mx-auto size-6 text-primary" aria-hidden />
-              <h1 className="mt-4 font-display text-xl font-semibold">Confirm your email</h1>
+              <h1 className="mt-4 font-display text-xl font-semibold">Verify your email</h1>
               <p className="mt-2 text-sm text-muted-foreground">
                 We sent a confirmation link to <span className="text-foreground">{email}</span>.
-                Click it to activate your EGREED ID.
+                Open it to verify your email and continue securely. Check your spam folder if it hasn’t arrived.
               </p>
-              <Button variant="outline" className="mt-6 w-full" onClick={() => setEmailSent(false)}>
+              {next && <p className="mt-4 text-xs text-muted-foreground">After verification, sign in to continue to the app that brought you here.</p>}
+              <Button className="mt-6 w-full" onClick={resendConfirmation} disabled={!resendReady || pending !== null}>
+                {pending === "resend" && <Loader2 className="size-4 animate-spin" />}
+                {resendReady ? "Resend confirmation email" : "Resend available after 60 seconds"}
+              </Button>
+              <Button variant="outline" className="mt-3 w-full" onClick={() => { setEmailSent(false); setMode("signin"); setPassword(""); }}>
                 Back to sign in
+              </Button>
+              <Button variant="ghost" className="mt-2 w-full" onClick={() => { setEmailSent(false); setMode("signup"); setPassword(""); }}>
+                Use a different email
               </Button>
             </div>
           ) : (
